@@ -60,3 +60,6 @@ Open items from `TODO.md` that need your eyes, your data or your decision:
    new buttons at 375px. Say if task → note should move too, rather than
    only link as the Make buttons do.
 6. **Commit** the work so far (Claude doesn't commit unless asked).
+7. **If you want llama.cpp for embeddings**, run `node bin/embedding-compare.js`
+   with both servers up before setting `EMBEDDING_PROVIDER=llamacpp`
+   (`docs/llamacpp.md`). Nothing changes until you set it.
