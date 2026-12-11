@@ -48,6 +48,61 @@ When the whole of DIM runs in Docker, set the variables above except
 memory with no model loaded. `LLAMACPP_MEM` (3500m) and `LLAMACPP_MODELS_MAX`
 (2) bound the container; on a 4 GB host use 1 model and a lower limit.
 
+## Using the GPU
+
+The default image (`:server`) is CPU-only, and Docker can't reach an NVIDIA card
+without NVIDIA's toolkit, so nothing uses a GPU until you pick one of these. The
+preset needs no change: a GPU build moves as many layers to the card as fit.
+
+**In Docker (CUDA).** The image is a 2.6 GB download.
+
+1. Install the NVIDIA Container Toolkit on the host (commands in `HUMANS.md`).
+2. Add to `.env`: `COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml`
+3. `docker compose up -d llamacpp` (and `ollama`, which gets the card too).
+
+**Without Docker (Vulkan).** A 36 MB download and nothing to install as root.
+Take `llama-<build>-bin-ubuntu-vulkan-x64.tar.gz` from the
+[releases](https://github.com/ggml-org/llama.cpp/releases), unpack it, and run
+its `llama-server` as under "Running the server". Stop the container first
+(`docker compose stop llamacpp`), since both use port 8080. Models are downloaded
+again, to `~/.cache`, as the container keeps its own.
+
+To check: `nvidia-smi` lists `llama-server` while a model is loaded, and
+`llama-server --list-devices` names the card.
+
+The embedding model stays on the CPU (`device = none` in the preset), leaving the
+card to the chat model: Qwen 4 needs nearly all of it, and one search is quick
+either way. For a big job (rebuilding the indexes, a first `bin/related.js`) use
+the card, which was about 40 times faster on an RTX 5070 (32 texts in 0.11 s
+against 4.2 s): remove that line, restart the server, run the job with
+`EMBEDDING_PROVIDER=llamacpp` and no chat model loaded, then put the line back.
+The vectors are the same, so the indexes work with either.
+
+## Qwen 4 on a 12 GB card
+
+The preset has an optional stronger chat model, `qwen4`:
+[Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) at 2.6 bits per weight,
+[quantised by Ora](https://huggingface.co/oracomputing/Qwen4-35B-A3B-Ora-GGUF).
+Get the GPU working with `qwen2.5:3b` first. Then:
+
+1. In Docker, set `LLAMACPP_MEM=8g` in `.env`, as some layers may spill over
+   into main memory.
+2. Restart the server so it reads the preset (`docker compose up -d llamacpp`,
+   then `docker compose restart llamacpp`).
+3. Start the download, 23.4 GB. It carries on if you stop `curl`:
+
+   ```sh
+   curl localhost:8080/v1/chat/completions -H 'Content-Type: application/json' \
+     -d '{"model": "qwen4", "max_tokens": 10, "messages": [{"role": "user", "content": "hello"}]}'
+   ```
+4. Set `LLAMACPP_MODEL=qwen4` and restart DIM. Unset it to go back.
+
+About 11.1 GB goes on the card, which is nearly all of it, so `LLAMACPP_MODEL`
+serves every chat job instead of each having its own. What doesn't fit stays on the
+CPU, which is slower; closing other programs that use the card helps. The other
+11.5 GB is a lookup table read from disk as needed. Thinking is off, because DIM's
+reply limits are too short for it.
+
 ## Switching embeddings
 
 The indexes record only the model's name, so a different build of the same model
@@ -69,8 +124,7 @@ preset) where Ollama cuts it. DIM cuts such a text itself and tries again.
 
 Add a section to `models.ini` and name it in `LLAMACPP_MODEL`. Give a name with a
 colon as an `alias`, as the existing sections do: in a section name, what
-follows the colon is read as a quantisation and rewritten. For a GPU, add
-`n-gpu-layers = 99` and use a GPU build (image tag `server-cuda`, `server-vulkan`, …).
+follows the colon is read as a quantisation and rewritten.
 
 A `llama-server` started with a single model (`-m file.gguf`) also works. For
 embeddings start it with `--embeddings --ubatch-size 2048 --alias

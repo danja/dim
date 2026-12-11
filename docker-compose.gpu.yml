@@ -1,0 +1,22 @@
+## NVIDIA GPU for the model servers, on top of docker-compose.yml. Needs the
+## NVIDIA Container Toolkit on the host (docs/llamacpp.md, "Using the GPU").
+##
+## Turn it on for every docker compose command by putting this in .env:
+##
+##   COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml
+##
+## Layers go to the GPU automatically, as many as fit in its memory.
+
+services:
+  llamacpp:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    deploy: &gpu
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  ollama:
+    deploy: *gpu

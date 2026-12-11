@@ -5,24 +5,13 @@ task needs a manual step from Danny, and say so in the reply.
 
 ## Install axe-core (accessibility checks)
 
-axe-core and Playwright aren't installed in this repo, so the axe part of the
-UI check in CLAUDE.md ("Playwright with Chromium, a 375px viewport, and axe")
-can't run yet. One-off setup, from the repo root:
 
 ```sh
 npm install --save-dev axe-core playwright
 npx playwright install chromium
 ```
 
-The second command is needed because the Chromium builds already in
-`~/.cache/ms-playwright` don't match the Playwright version npm will install.
-
-Then tell Claude it's done. The open item in `TODO.md` ("Run axe on /squirt/
-…") will run axe in light and dark at 375px, injecting it with
-`bypassCSP: true` because the CSP blocks inline scripts.
-
-Commit `package.json` and `package-lock.json` afterwards. They're dev
-dependencies, so the app and `npm test` don't change.
+DONE.
 
 ## Install the boot service (systemd)
 
@@ -35,6 +24,8 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now dim
 systemctl status dim
 ```
+
+DONE - but error reported.
 
 Stop anything already on :4110 first (a `node bin/serve.js` in a terminal, or
 the `dim-app` container).
@@ -63,3 +54,24 @@ Open items from `TODO.md` that need your eyes, your data or your decision:
 7. **If you want llama.cpp for embeddings**, run `node bin/embedding-compare.js`
    with both servers up before setting `EMBEDDING_PROVIDER=llamacpp`
    (`docs/llamacpp.md`). Nothing changes until you set it.
+
+## NVIDIA GPU in Docker
+
+Lets the llama.cpp and Ollama containers use the graphics card
+(`docs/llamacpp.md`, "Using the GPU"; there is also a route without Docker).
+Restarting Docker restarts every container, so let any model download finish first.
+
+```sh
+curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | \
+  sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
+curl -sL https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list | \
+  sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' | \
+  sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list
+sudo apt-get update && sudo apt-get install -y nvidia-container-toolkit
+sudo nvidia-ctk runtime configure --runtime=docker
+sudo systemctl restart docker
+```
+
+Then add `COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml` to `.env` and run
+`docker compose up -d llamacpp`. `nvidia-smi` should list `llama-server` once a
+model is loaded.
