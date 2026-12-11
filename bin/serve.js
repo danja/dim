@@ -30,7 +30,7 @@ const server = createServer({ facets, config, projectRoot: Config.projectRoot, s
 
 // Keep the related index in step: shortly after start, then every
 // RELATED_SYNC_MINUTES (default 30; 0 turns it off). Only what changed is
-// embedded; nothing is tried while Ollama is unreachable.
+// embedded; nothing is tried while the embedding server is unreachable.
 const relatedEvery = Number(process.env.RELATED_SYNC_MINUTES ?? 30)
 let relatedTimer = null
 if (relatedEvery > 0) {

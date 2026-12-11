@@ -2,7 +2,7 @@ import { registerRoutes } from './api/routes.js'
 
 /**
  * Ask — a chat over graph retrieval (src/common/rag): each question finds
- * what DIM holds, then a local Ollama model answers from it with citations.
+ * what DIM holds, then a chat model answers from it with citations.
  * No data of its own and no public hooks; the owner only. providers: the models
  * to answer with, in order (src/ask/providers.js); none means retrieval only.
  */

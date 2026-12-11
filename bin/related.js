@@ -7,7 +7,7 @@ import { buildApp } from '../src/app.js'
  * Bring the cross-facet "related" index in step (the server also does this
  * every RELATED_SYNC_MINUTES): wiki pages, tasks, outline items, published
  * posts and recent news items are embedded beside the bookmarks; only what
- * changed is embedded. Needs Ollama with the embedding model.
+ * changed is embedded. Needs Ollama (or llama.cpp) with the embedding model.
  *
  *   node bin/related.js                  sync
  *   node bin/related.js --limit 500      at most 500 embeddings this run
@@ -40,7 +40,7 @@ console.log(`Related index: ${related.index.size} vectors ${JSON.stringify(byFac
 if (args.includes('--status')) process.exit(0)
 
 if (!(await embeddings.provider.isAvailable())) {
-  console.error('Ollama is not reachable (OLLAMA_URL), or the embedding model is not pulled.')
+  console.error(embeddings.unavailableHint)
   process.exit(1)
 }
 const started = Date.now()

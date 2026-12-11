@@ -18,7 +18,6 @@
   },
   "embedding": {
     "provider": "ollama",
-    "baseUrl": "${OLLAMA_URL}",
     "model": "nomic-embed-text:v1.5",
     "dimension": 768
   },

@@ -41,7 +41,7 @@ export async function buildApp ({ config, projectRoot, env = process.env }) {
   if (!(await client.isReachable())) throw new Error(`SPARQL endpoint ${config.get('storage.endpoint.query')} is not reachable.`)
 
   const index = await VectorIndex.open({ dimension: config.get('embedding.dimension'), path: config.get('index.path'), model: config.get('embedding.model') })
-  const embeddings = EmbeddingService.fromConfig(config)
+  const embeddings = EmbeddingService.fromConfig(config, env)
   const search = new SearchService({ client, index, embeddings, adapter: bookmarkSearchAdapter })
   await search.loadDocuments()
   const related = await openRelated({ config, projectRoot, bookmarks: index, embeddings })
@@ -76,14 +76,14 @@ export async function buildApp ({ config, projectRoot, env = process.env }) {
 /**
  * Bookmarks saved in DIM are fetched, summarised and embedded as they are
  * saved. AUTO_ENRICH=0 turns it off; ENRICH_SUMMARISER picks the summariser
- * (ollama | remote | extractive; default ENRICH_CONFIG.summariser). The
+ * (ollama | llamacpp | remote | extractive; default ENRICH_CONFIG.summariser). The
  * offline summarisers answer whenever an LLM can't.
  */
 function autoEnricher ({ client, search, embeddings, index, env, observers = [] }) {
   if (/^(0|false|no|off)$/i.test(env.AUTO_ENRICH ?? '')) return null
   const summariser = env.ENRICH_SUMMARISER || ENRICH_CONFIG.summariser
   if (!SUMMARISER_CHOICES.includes(summariser)) throw new Error(`ENRICH_SUMMARISER must be ${SUMMARISER_CHOICES.join(' | ')}, got ${JSON.stringify(summariser)}`)
-  return new AutoEnricher({ createEnricher: () => createEnricher(client, { summariser, ollamaBaseUrl: env.OLLAMA_URL, observers }), search, embeddings, index })
+  return new AutoEnricher({ createEnricher: () => createEnricher(client, { summariser, env, observers }), search, embeddings, index })
 }
 
 export default buildApp

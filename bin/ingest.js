@@ -87,7 +87,7 @@ if (skipEmbeddings) {
 
 const embeddings = EmbeddingService.fromConfig(config)
 if (!(await embeddings.isAvailable())) {
-  console.error(`\nEmbedding model ${config.get('embedding.model')} is not available; index not built.`)
+  console.error(`\n${embeddings.unavailableHint} Index not built.`)
   process.exit(1)
 }
 

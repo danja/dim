@@ -1,7 +1,8 @@
 import { ASK_CONFIG } from '../../config/preferences.js'
+import { chat } from '../common/llm/chat.js'
 
 /**
- * The answer step of Ask: the retrieved passages go to a local Ollama chat
+ * The answer step of Ask: the retrieved passages go to a chat
  * model with the question and a few earlier turns. DIM's own retrieval
  * (src/common/rag) does the finding; the model only phrases and cites.
  */
@@ -24,43 +25,6 @@ export function historyMessages (history, { turns = ASK_CONFIG.historyTurns, cha
 }
 
 /**
- * One request to one provider. →
- *   { ok: true, text }
- *   { ok: false, kind: 'transient', message, retryAfterMs }  429, 5xx, network, timeout: try later or elsewhere
- *   { ok: false, kind: 'fatal', message }                    401/402/403: unusable for now
- *   { ok: false, kind: 'failed', message }                   anything else, or an empty reply
- */
-export async function ask (provider, messages, fetchFn = fetch) {
-  const target = provider.kind === 'ollama'
-    ? { url: `${provider.baseUrl.replace(/\/$/, '')}/api/chat`, headers: {}, body: { model: provider.model, messages, stream: false, options: { num_predict: provider.maxTokens } } }
-    : { url: `${provider.baseUrl.replace(/\/$/, '')}/chat/completions`, headers: { Authorization: `Bearer ${provider.apiKey}` }, body: { model: provider.model, messages, max_tokens: provider.maxTokens, temperature: 0.2, stream: false } }
-  let response
-  try {
-    response = await fetchFn(target.url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...target.headers },
-      body: JSON.stringify(target.body),
-      signal: AbortSignal.timeout(provider.timeoutMs ?? ASK_CONFIG.timeoutMs)
-    })
-  } catch (error) {
-    return { ok: false, kind: 'transient', message: error.name === 'TimeoutError' ? 'timed out' : error.message }
-  }
-  if (!response.ok) {
-    const status = response.status
-    const message = `HTTP ${status}${status === 404 ? ` (is ${provider.model} available?)` : ''}`
-    if ([401, 402, 403].includes(status)) return { ok: false, kind: 'fatal', message }
-    if (status === 429 || status >= 500) {
-      const seconds = Number(response.headers?.get?.('retry-after'))
-      return { ok: false, kind: 'transient', message, retryAfterMs: Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds * 1000, 300000) : undefined }
-    }
-    return { ok: false, kind: 'failed', message }
-  }
-  const data = await response.json()
-  const text = String(data.message?.content ?? data.choices?.[0]?.message?.content ?? '').trim()
-  return text ? { ok: true, text } : { ok: false, kind: 'failed', message: 'empty answer' }
-}
-
-/**
  * Answer with the first provider that works: one that is rate-limited or
  * failing is skipped for a while (Retry-After, else ASK_CONFIG.coolOffMs) and
  * the next is asked; one refused with 401/402/403 is dropped until restart.
@@ -68,7 +32,7 @@ export async function ask (provider, messages, fetchFn = fetch) {
  * → { text, by: 'name/model' } or { error }
  */
 export async function answer ({ providers = [], state = new Map(), question, retrieval, history = [], fetchFn = fetch, now = () => Date.now() }) {
-  if (!providers.length) return { error: 'No model is configured: set OLLAMA_URL, or ASK_PROVIDERS with a key (see .env.example).' }
+  if (!providers.length) return { error: 'No model is configured: set OLLAMA_URL or LLAMACPP_URL, or ASK_PROVIDERS with a key (see .env.example).' }
   const messages = [{ role: 'system', content: SYSTEM }, ...historyMessages(history), { role: 'user', content: userMessage(question, retrieval) }]
   const tried = []
   const usable = () => providers.filter(p => !state.get(p.name)?.dropped)
@@ -76,7 +40,7 @@ export async function answer ({ providers = [], state = new Map(), question, ret
   // Everyone is cooling down: better to try the one that comes back first than to refuse.
   if (!candidates.length && usable().length) candidates = [usable().sort((a, b) => (state.get(a.name)?.coolUntil ?? 0) - (state.get(b.name)?.coolUntil ?? 0))[0]]
   for (const provider of candidates) {
-    const result = await ask(provider, messages, fetchFn)
+    const result = await chat(provider, messages, fetchFn)
     if (result.ok) {
       state.delete(provider.name)
       return { text: result.text, by: `${provider.name}/${provider.model}` }

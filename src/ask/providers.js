@@ -1,5 +1,6 @@
 import logger from 'loglevel'
 import { ASK_CONFIG } from '../../config/preferences.js'
+import { LOCAL_SERVERS, localChatProvider } from '../common/llm/local.js'
 import { PROVIDERS } from '../gnamgnam/enrich/summarise/providers.js'
 
 /**
@@ -10,9 +11,10 @@ import { PROVIDERS } from '../gnamgnam/enrich/summarise/providers.js'
  * Names are the hosted providers DIM's bookmark summariser already knows
  * (mistral, groq, openrouter, google, huggingface, nvidia: key variable
  * <NAME>_API_KEY, optional <NAME>_BASE_URL, <NAME>_MODEL, <NAME>_MAX_TOKENS),
- * `ollama` (OLLAMA_URL, ASK_MODEL) and `custom` (any OpenAI-compatible API:
- * CUSTOM_BASE_URL, CUSTOM_API_KEY, CUSTOM_MODEL). A hosted provider with no
- * key is skipped. Unset, only Ollama is used, if OLLAMA_URL is set.
+ * `ollama` (OLLAMA_URL, ASK_MODEL), `llamacpp` (LLAMACPP_URL, LLAMACPP_MODEL)
+ * and `custom` (any OpenAI-compatible API: CUSTOM_BASE_URL, CUSTOM_API_KEY,
+ * CUSTOM_MODEL). A hosted provider with no key is skipped. Unset, only a local
+ * one is used: Ollama if OLLAMA_URL is set, else llama.cpp if LLAMACPP_URL is.
  *
  * Naming a hosted provider is what lets it see your notes: the retrieved
  * sources are sent to it. That is why the list is separate from LLM_PROVIDERS
@@ -25,8 +27,8 @@ const keyOf = (env, name) => name === 'custom' ? env.CUSTOM_API_KEY : env[PROVID
 
 export function askProviders (env = process.env) {
   const named = String(env.ASK_PROVIDERS ?? '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
-  const names = named.length ? named : (env.OLLAMA_URL ? ['ollama'] : [])
-  const known = [...Object.keys(PROVIDERS), 'ollama', 'custom']
+  const names = named.length ? named : Object.keys(LOCAL_SERVERS).filter(n => env[LOCAL_SERVERS[n].urlVar]).slice(0, 1)
+  const known = [...Object.keys(PROVIDERS), ...Object.keys(LOCAL_SERVERS), 'custom']
   const unknown = names.filter(n => !known.includes(n))
   if (unknown.length) throw new Error(`Unknown ASK_PROVIDERS: ${unknown.join(', ')}. Known: ${known.join(', ')}`)
 
@@ -34,9 +36,11 @@ export function askProviders (env = process.env) {
   const skipped = []
   for (const name of names) {
     const prefix = name.toUpperCase()
-    if (name === 'ollama') {
-      if (!env.OLLAMA_URL) { skipped.push('ollama (no OLLAMA_URL)'); continue }
-      providers.push({ name, kind: 'ollama', baseUrl: env.OLLAMA_URL, apiKey: null, model: env.ASK_MODEL || ASK_CONFIG.model, maxTokens: ASK_CONFIG.maxTokens, remote: false, timeoutMs: ASK_CONFIG.timeoutMs })
+    const urlVar = LOCAL_SERVERS[name]?.urlVar
+    if (urlVar) {
+      if (!env[urlVar]) { skipped.push(`${name} (no ${urlVar})`); continue }
+      const model = (name === 'ollama' && env.ASK_MODEL) || ASK_CONFIG.model
+      providers.push(localChatProvider(name, { model, maxTokens: ASK_CONFIG.maxTokens, timeoutMs: ASK_CONFIG.timeoutMs }, env))
       continue
     }
     const profile = PROVIDERS[name]

@@ -208,7 +208,8 @@ at ingest instead, so enrichment never erases them.
 ## LLM summarisers
 
 `--summariser ollama` (default) uses local Ollama (`OLLAMA_URL`,
-`ENRICH_CONFIG.model`). `--summariser remote` uses any OpenAI-compatible
+`ENRICH_CONFIG.model`). `--summariser llamacpp` uses a local llama.cpp
+server ([llamacpp.md](llamacpp.md)). `--summariser remote` uses any OpenAI-compatible
 chat-completions API (`src/gnamgnam/enrich/summarise/RemoteSummariser.js`),
 configured by `LLM_BASE_URL` (e.g. `https://…/v1`), `LLM_API_KEY` and
 `LLM_MODEL`; `dim:summaryModel` records it as
@@ -245,7 +246,7 @@ Gemini: `LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai`,
 against the reply budget; a reply cut off at `max_tokens` is reported as
 such — raise `LLM_MAX_TOKENS` (e.g. 2048). Input size,
 reply budget and timeouts are in `ENRICH_CONFIG` (`llmInputChars`,
-`llmMaxTokens`, `ollamaTimeoutMs`, `remoteTimeoutMs`).
+`llmMaxTokens`, `ollamaTimeoutMs`, `llamacppTimeoutMs`, `remoteTimeoutMs`).
 
 ## Surviving a re-ingest
 

@@ -50,6 +50,8 @@ export const ENRICH_CONFIG = {
   llmMaxTokens: 300, // reply budget
   llmFailureLimit: 5, // consecutive failures before the LLM is skipped for the rest of the run
   ollamaTimeoutMs: 120000,
+  llamacppTimeoutMs: 120000,
+  llamacppMaxRetries: 1, // enough for a 503 while the model loads
   remoteTimeoutMs: 60000,
   remoteRequestIntervalMs: 2000, // pacing for free tiers
   // Transient failures (429, 500, 502, 503, 504, network errors) are retried
@@ -103,10 +105,10 @@ export const RAG_CONFIG = {
   // Each node's neighbours cost an embedding (about a second on a CPU), so only the best `nodes` per hop are asked.
   similarity: { enabled: false, k: 4, minScore: 0.6, weight: 0.7, nodes: 5 },
   // Optional: clusters of the links/topics graph with an LLM summary each (bin/communities.js builds them).
-  communities: { enabled: false, k: 2, minScore: 0.5, memberBoost: 0.5, memberLimit: 5, minSize: 3, summaryModel: 'qwen2.5:3b', summaryTokens: 250, summaryMembers: 25 }
+  communities: { enabled: false, k: 2, minScore: 0.5, memberBoost: 0.5, memberLimit: 5, minSize: 3, summaryModel: 'qwen2.5:3b', summaryTokens: 250, summaryTimeoutMs: 120000, summaryMembers: 25 }
 }
 
-/** The Ask tab (src/ask): a chat over graph RAG, answered by a local Ollama model. */
+/** The Ask tab (src/ask): a chat over graph RAG, answered by a local model or a hosted one. */
 export const ASK_CONFIG = {
   model: 'qwen2.5:3b',
   maxTokens: 700,

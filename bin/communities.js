@@ -5,12 +5,13 @@ import { buildApp } from '../src/app.js'
 import { FacetRegistry } from '../src/common/facets/FacetRegistry.js'
 import { buildCommunities } from '../src/common/rag/buildCommunities.js'
 import { neighbours } from '../src/common/rag/neighbours.js'
+import { localChatProvider } from '../src/common/llm/local.js'
 import { RAG_CONFIG } from '../config/preferences.js'
 
 /**
  * Optional graph RAG input: cluster the links/topics graph into communities,
- * summarise each with a local LLM (OLLAMA_URL; qwen2.5:3b by default, see
- * RAG_CONFIG.communities) and embed the summary into data/communities.json.
+ * summarise each with a local LLM (qwen2.5:3b by default, see
+ * RAG_CONFIG.communities; COMMUNITY_SUMMARISER=ollama|llamacpp, default ollama) and embed the summary into data/communities.json.
  * Searches use them with ?communities=1 (or bin/ask.js --communities).
  * A community whose members are unchanged keeps its summary, so reruns are
  * cheap. Without a reachable LLM a plain list of titles stands in.
@@ -40,7 +41,14 @@ if (list) {
   process.exit(0)
 }
 
-const baseUrl = process.env.OLLAMA_URL || 'http://localhost:11434'
+let provider
+try {
+  const { summaryModel: model, summaryTokens: maxTokens, summaryTimeoutMs: timeoutMs } = RAG_CONFIG.communities
+  provider = localChatProvider(process.env.COMMUNITY_SUMMARISER || 'ollama', { model, maxTokens, timeoutMs })
+} catch (error) {
+  console.error(error.message)
+  process.exit(1)
+}
 const result = await buildCommunities({
   links,
   topics,
@@ -48,7 +56,7 @@ const result = await buildCommunities({
   embeddings,
   previous: communities.communities,
   similar: similar ? neighbours(app.related, registry, RAG_CONFIG.similarity) : null,
-  baseUrl,
+  provider,
   onProgress: t => (t.phase !== 'similarity' || t.done % 25 === 0 || t.done === t.total) && console.log(t.phase === 'similarity' ? `neighbours ${t.done}/${t.total}` : `${t.done}/${t.total}  reused ${t.reused}, summarised ${t.summarised}, titles only ${t.fallback}`)
 })
 await communities.save(result.communities)

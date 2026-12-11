@@ -147,10 +147,10 @@ describe('buildCommunities with similarity edges', () => {
   const similar = async iri => [...await near(iris.slice(0, 3))(iri), ...await near(iris.slice(3))(iri)]
 
   it('forms clusters from neighbours where links alone are too sparse', async () => {
-    const plain = await buildCommunities({ links, registry, embeddings, baseUrl: 'http://127.0.0.1:1' })
+    const plain = await buildCommunities({ links, registry, embeddings, provider: { kind: 'ollama', baseUrl: 'http://127.0.0.1:1', model: 'none' } })
     expect(plain.communities).toEqual([])
     const steps = []
-    const result = await buildCommunities({ links, registry, embeddings, similar, baseUrl: 'http://127.0.0.1:1', onProgress: t => steps.push(t.phase) })
+    const result = await buildCommunities({ links, registry, embeddings, similar, provider: { kind: 'ollama', baseUrl: 'http://127.0.0.1:1', model: 'none' }, onProgress: t => steps.push(t.phase) })
     expect(result.communities.map(c => [...c.members].sort())).toEqual([iris.slice(0, 3).sort(), iris.slice(3).sort()])
     expect(steps).toContain('similarity')
   })

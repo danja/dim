@@ -5,7 +5,8 @@ import { buildPrompt, resultFromReply, CircuitBreaker } from './llm.js'
 
 /**
  * Remote LLM through any OpenAI-compatible chat-completions API — Mistral,
- * Groq, OpenRouter, Gemini's /v1beta/openai, a llama.cpp server, … One
+ * Groq, OpenRouter, Gemini's /v1beta/openai, … (a llama.cpp
+ * server of your own: LlamaCppSummariser). One
  * provider; RotatingSummariser strings several together.
  *
  * Single-provider configuration (without LLM_PROVIDERS):
@@ -56,6 +57,7 @@ export class RemoteSummariser extends Summariser {
     apiKey,
     model,
     name = null,
+    keyRequired = true,
     headers = {},
     promptVersion = ENRICH_CONFIG.promptVersion,
     maxChars = ENRICH_CONFIG.summaryMaxChars,
@@ -73,7 +75,7 @@ export class RemoteSummariser extends Summariser {
   } = {}) {
     super()
     const label = name ? name.toUpperCase() : 'LLM'
-    for (const [key, value] of Object.entries({ BASE_URL: baseUrl, API_KEY: apiKey, MODEL: model })) {
+    for (const [key, value] of Object.entries({ BASE_URL: baseUrl, ...(keyRequired ? { API_KEY: apiKey } : {}), MODEL: model })) {
       if (!value) throw new SummariseError(`The remote summariser needs ${label}_${key} (see .env.example)`)
     }
     this.name = name ?? hostOf(baseUrl)
@@ -129,7 +131,7 @@ export class RemoteSummariser extends Summariser {
     try {
       response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.apiKey}`, ...this.headers },
+        headers: { 'Content-Type': 'application/json', ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}), ...this.headers },
         body: JSON.stringify({
           model: this.model,
           messages: [{ role: 'user', content: buildPrompt(text, this.inputChars) }],

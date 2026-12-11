@@ -29,7 +29,7 @@ export async function searchEverything (q, { registry, related = null, facet = n
       ? related.search(query, { k: config.semanticK, minScore: config.semanticMinScore }).catch(error => { semanticError = error.message; return [] })
       : []
   ])
-  if (related && !near.length && related.downUntil > Date.now()) semanticError = 'embeddings unavailable (Ollama)'
+  if (related && !near.length && related.downUntil > Date.now()) semanticError = 'embeddings unavailable'
 
   const hits = new Map()
   for (const g of groups) {

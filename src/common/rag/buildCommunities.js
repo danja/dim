@@ -10,9 +10,10 @@ import { summariseCommunity } from './summarise.js'
  * pays for what changed. With `similar(iri)` → [{ iri, score }] (see
  * neighbours.js), each node of the graph also gets edges to its nearest
  * embedding neighbours, so clusters form where links are sparse; that costs
- * one embedding per node. → { communities, reused, summarised, fallback }
+ * one embedding per node. `provider` is the chat model that writes the
+ * summaries (llm/local.js). → { communities, reused, summarised, fallback }
  */
-export async function buildCommunities ({ links, topics = null, registry, embeddings, previous = [], similar = null, baseUrl, config = RAG_CONFIG, onProgress = () => {} }) {
+export async function buildCommunities ({ links, topics = null, registry, embeddings, previous = [], similar = null, provider, config = RAG_CONFIG, onProgress = () => {} }) {
   const c = config.communities
   const edges = (await links.allLinks()).map(l => ({ a: l.from, b: l.to, weight: config.kindWeights[l.kind] ?? 0.5 }))
   for (const topic of (await topics?.list()) ?? []) {
@@ -50,7 +51,7 @@ export async function buildCommunities ({ links, topics = null, registry, embedd
     }
     if (described.length < 2) continue
     const titles = described.map(d => d.label).join('; ')
-    const llm = await summariseCommunity(described.map(d => d.text), { baseUrl, model: c.summaryModel, maxTokens: c.summaryTokens })
+    const llm = await summariseCommunity(described.map(d => d.text), provider)
     llm ? tally.summarised++ : tally.fallback++
     const summary = llm ?? `Items including: ${titles}`
     let vector = null

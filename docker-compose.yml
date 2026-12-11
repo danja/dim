@@ -1,6 +1,7 @@
 ## DIM.
 ##
 ##   docker compose up -d                    store, embeddings and the app
+##   docker compose --profile llamacpp up -d  the same plus llama.cpp (docs/llamacpp.md)
 ##
 ## One-off commands run against the same image and the same volume as the
 ## service, so the index they build is the index the app serves:
@@ -99,6 +100,39 @@ services:
       start_period: 30s
     restart: unless-stopped
 
+  # Optional, in place of Ollama for any of its jobs: docs/llamacpp.md. Started
+  # only with --profile llamacpp, or by name (docker compose up -d llamacpp).
+  llamacpp:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    container_name: dim-llamacpp
+    profiles: ["llamacpp"]
+    ports:
+      - "127.0.0.1:${LLAMACPP_PORT:-8080}:8080"
+    # --cors-origins: by default any web page you visit could use the server.
+    command: >-
+      --host 0.0.0.0 --port 8080
+      --models-preset /config/models.ini
+      --models-max ${LLAMACPP_MODELS_MAX:-2}
+      --cors-origins localhost
+    environment:
+      LLAMA_CACHE: /models
+      LLAMA_API_KEY: ${LLAMACPP_API_KEY:-}
+    # Enough for the chat and embedding models together. A model is loaded when
+    # first used, so with embeddings alone it stays far below this. On a small
+    # host set LLAMACPP_MODELS_MAX=1 and lower the limit.
+    mem_limit: ${LLAMACPP_MEM:-3500m}
+    memswap_limit: ${LLAMACPP_MEM:-3500m}
+    volumes:
+      - llamacpp-models:/models
+      - ./config/llamacpp/models.ini:/config/models.ini:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8080/health > /dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
   app:
     build: .
     container_name: dim-app
@@ -113,6 +147,15 @@ services:
       SPARQL_USER: ${SPARQL_USER:?SPARQL_USER must be set}
       SPARQL_PASSWORD: ${SPARQL_PASSWORD:?SPARQL_PASSWORD must be set}
       OLLAMA_URL: http://ollama:11434
+      LLAMACPP_URL: http://llamacpp:8080
+      LLAMACPP_API_KEY: ${LLAMACPP_API_KEY:-}
+      LLAMACPP_MODEL: ${LLAMACPP_MODEL:-}
+      # Which of the two serves what: ollama (default) | llamacpp.
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-}
+      COMMUNITY_SUMMARISER: ${COMMUNITY_SUMMARISER:-}
+      # Ask: models in order of preference (see .env.example).
+      ASK_PROVIDERS: ${ASK_PROVIDERS:-}
+      ASK_MODEL: ${ASK_MODEL:-}
       # Optional: lifts the GitHub API limit for enrichment from 60 to 5000
       # requests an hour. Empty means unauthenticated.
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
@@ -125,7 +168,7 @@ services:
       LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-}
       LLM_PROVIDERS: ${LLM_PROVIDERS:-}
       # Bookmarks saved in DIM are fetched, summarised and embedded at once
-      # (AUTO_ENRICH=0: off), with this summariser: ollama | remote | extractive.
+      # (AUTO_ENRICH=0: off), with this summariser: ollama | llamacpp | remote | extractive.
       AUTO_ENRICH: ${AUTO_ENRICH:-}
       ENRICH_SUMMARISER: ${ENRICH_SUMMARISER:-}
       MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
@@ -179,4 +222,5 @@ services:
 volumes:
   fuseki-data:
   ollama-models:
+  llamacpp-models:
   app-data:

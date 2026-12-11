@@ -26,7 +26,8 @@ it from a phone, and [`docs/security.md`](docs/security.md) before doing so.
 - Docker with Compose v2, for the store and embeddings (or your own SPARQL 1.1
   store and Ollama)
 - Fuseki (`docker compose up -d fuseki` provides one on :3031)
-- Ollama with `nomic-embed-text:v1.5` for embeddings
+- Ollama with `nomic-embed-text:v1.5` for embeddings (or llama.cpp:
+  [docs/llamacpp.md](docs/llamacpp.md))
 
 ## Install and run
 

@@ -56,7 +56,7 @@ so. Other feeds the page offers are listed as alternatives by the News API.
 
 | `.env` | |
 |---|---|
-| `ENRICH_SUMMARISER` | `ollama` (default; `OLLAMA_URL`, model `ENRICH_CONFIG.model`), `remote` (the `LLM_*` settings), or `extractive` (offline). An LLM that fails falls back to the offline summarisers, so there's always a summary. |
+| `ENRICH_SUMMARISER` | `ollama` (default; `OLLAMA_URL`, model `ENRICH_CONFIG.model`), `llamacpp` (`LLAMACPP_URL`), `remote` (the `LLM_*` settings), or `extractive` (offline). An LLM that fails falls back to the offline summarisers, so there's always a summary. |
 | `AUTO_ENRICH=0` | off: saved bookmarks wait for the next `enrich` run |
 
 If embedding fails (Ollama down), the bookmark is still found by its words;
@@ -105,12 +105,13 @@ node bin/enrich.js --summariser remote --llm-only --only-new --quiet --reembed  
 |---|---|
 | `--summariser remote` | Remote LLM(s) — see [LLM settings](#llm-settings) |
 | `--summariser ollama` | Local Ollama (`OLLAMA_URL`, model `qwen2.5:3b`) — the default; slow on a CPU |
+| `--summariser llamacpp` | Local llama.cpp server (`LLAMACPP_URL`, `LLAMACPP_MODEL`) — see [llamacpp.md](llamacpp.md) |
 | `--summariser extractive` | Offline only: lead sentences + frequency keywords |
 | `--llm-only` | Write LLM summaries or nothing; stop the run after 5 bookmarks in a row fail (spent quota). Without it, a failed LLM call falls back to the offline summariser |
 | `--only-new` | Skip bookmarks that already have a summary — how a run resumes |
 | `--force` | Ignore the 30-day cache and refetch (e.g. to replace offline summaries) |
 | `--limit N` | Only the first N candidates (always the same N, in link-text order) |
-| `--reembed` | Re-embed each newly summarised bookmark at the end (needs `nomic-embed-text:v1.5` in Ollama) |
+| `--reembed` | Re-embed each newly summarised bookmark at the end (needs `nomic-embed-text:v1.5` in the embedding server) |
 | `--quiet` | Progress every 10 bookmarks instead of one line each |
 
 Per-bookmark status: `enriched` (new summary), `fresh` (cached, skipped),

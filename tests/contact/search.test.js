@@ -81,7 +81,7 @@ describe('search everything', () => {
     const { base, find } = await setup({ failing: true })
     const found = await find('q=sourdough')
     expect(found.results.map(r => [r.label, r.by])).toEqual([['Bread', 'words']])
-    expect(found.semanticError).toMatch(/Ollama/)
+    expect(found.semanticError).toMatch(/embeddings unavailable/)
     expect(await (await fetch(`${base}/find?q=sourdough`)).text()).toContain('Searching by words only')
   })
 })

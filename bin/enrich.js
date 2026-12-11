@@ -16,15 +16,15 @@ import { ENRICH_CONFIG } from '../config/preferences.js'
  *
  * Usage:
  *   node bin/enrich.js [--limit N] [--only-new] [--force] [--quiet]
- *     [--summariser ollama|remote|extractive] [--llm-only] [--reembed]
+ *     [--summariser ollama|llamacpp|remote|extractive] [--llm-only] [--reembed]
  *
  * --only-new skips bookmarks that already have dim:summary. --force ignores
  * the enrichment cache. --quiet collapses per-bookmark lines to progress.
  * --llm-only drops the offline summarisers: a bookmark the LLM cannot
  * summarise is left for a later run, and the run stops once the LLM has
  * failed ENRICH_CONFIG.llmFailureLimit times in a row (e.g. a spent quota).
- * --reembed re-embeds patched bookmarks into the FAISS index (needs Ollama
- * embedding model). Writes checkpoint the index every
+ * --reembed re-embeds patched bookmarks into the FAISS index (needs the
+ * embedding server, EMBEDDING_PROVIDER). Writes checkpoint the index every
  * ENRICH_CONFIG.checkpointEvery embeds.
  */
 
@@ -169,7 +169,7 @@ if (enrichedRows.length === 0) {
 
 const embeddings = EmbeddingService.fromConfig(config)
 if (!(await embeddings.isAvailable())) {
-  console.error(`\nEmbedding model ${config.get('embedding.model')} is not available; index not updated.`)
+  console.error(`\n${embeddings.unavailableHint} Index not updated.`)
   process.exit(1)
 }
 const index = await VectorIndex.open({

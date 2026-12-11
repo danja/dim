@@ -371,7 +371,8 @@ Beyond the store and model settings above, all optional (`.env`):
 | `DIM_ORIGIN` | the address DIM is reached at, e.g. `https://dim.example.ts.net`; used in feeds and the bookmarklet, and makes the session cookie https-only |
 | `NEWS_POLL_MINUTES` | poll due feeds from the server every N minutes |
 | `RELATED_SYNC_MINUTES` | keep the cross-facet related index in step every N minutes (default 30; 0 = off; `bin/related.js` by hand) |
-| `ENRICH_SUMMARISER` | summariser for bookmarks enriched as they are saved: `ollama` (default), `remote` (the `LLM_*` settings) or `extractive` (offline); an LLM that fails falls back to the offline one |
+| `ENRICH_SUMMARISER` | summariser for bookmarks enriched as they are saved: `ollama` (default), `llamacpp`, `remote` (the `LLM_*` settings) or `extractive` (offline); an LLM that fails falls back to the offline one |
+| `LLAMACPP_URL`, `EMBEDDING_PROVIDER`, `COMMUNITY_SUMMARISER`, … | llama.cpp in place of Ollama: [llamacpp.md](llamacpp.md) |
 | `AUTO_ENRICH=0` | don't fetch, summarise and embed bookmarks as they are saved (leave them for `bin/enrich.js`); this also turns off the feed finder for new bookmarks |
 | `NODE_HEAP`, `APP_MEM`, `APP_MEMSWAP`, `FUSEKI_MEM`, `FUSEKI_HEAP`, `OLLAMA_MEM`, `OLLAMA_KEEP_ALIVE` | container memory and model residency; see "Memory" above. Raise the app's to e.g. `1024` / `1536m` / `2g` if it restarts during a sync |
 | `BLOG_TITLE`, `BLOG_AUTHOR`, `BLOG_BASE_URL` | blog name, author, public URL of the static export |

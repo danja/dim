@@ -2,6 +2,12 @@ import { createHash } from 'crypto'
 import logger from 'loglevel'
 import { EMBEDDING_CONFIG } from '../../../config/preferences.js'
 import VectorOperations from '../vectors/VectorOperations.js'
+import { localServer } from '../llm/local.js'
+import { EmbeddingError } from './EmbeddingError.js'
+import { OllamaEmbeddingProvider } from './OllamaEmbeddingProvider.js'
+import { LlamaCppEmbeddingProvider } from './LlamaCppEmbeddingProvider.js'
+
+export { EmbeddingError, OllamaEmbeddingProvider, LlamaCppEmbeddingProvider }
 
 /**
  * Embedding generation. Adapted from plugin-universe EmbeddingService.
@@ -9,91 +15,36 @@ import VectorOperations from '../vectors/VectorOperations.js'
  * and pass it to embed() or embedText().
  */
 
-export class EmbeddingError extends Error {
-  constructor (message, { cause = null } = {}) {
-    super(message)
-    this.name = 'EmbeddingError'
-    if (cause) this.cause = cause
-  }
-}
-
 export function textHash (text) {
   return createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 16)
 }
 
-export class OllamaEmbeddingProvider {
-  constructor ({ baseUrl, model, dimension }) {
-    for (const [key, value] of Object.entries({ baseUrl, model, dimension })) {
-      if (!value) throw new EmbeddingError(`OllamaEmbeddingProvider needs ${key}`)
-    }
-    this.baseUrl = baseUrl.replace(/\/$/, '')
-    this.model = model
-    this.dimension = dimension
-  }
-
-  async embed (text) {
-    const response = await fetch(`${this.baseUrl}/api/embeddings`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: this.model, prompt: text }),
-      signal: AbortSignal.timeout(EMBEDDING_CONFIG.requestTimeoutMs)
-    })
-    if (!response.ok) {
-      const detail = await response.text()
-      throw new EmbeddingError(`Ollama returned HTTP ${response.status}: ${detail}`)
-    }
-    const body = await response.json()
-    if (!Array.isArray(body.embedding)) {
-      throw new EmbeddingError('Ollama response contained no embedding array')
-    }
-    return body.embedding
-  }
-
-  /** Several texts in one request (Ollama /api/embed). → vectors, in order */
-  async embedBatch (texts) {
-    const response = await fetch(`${this.baseUrl}/api/embed`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: this.model, input: texts }),
-      signal: AbortSignal.timeout(EMBEDDING_CONFIG.requestTimeoutMs * texts.length)
-    })
-    if (!response.ok) {
-      const detail = await response.text()
-      throw new EmbeddingError(`Ollama returned HTTP ${response.status}: ${detail}`)
-    }
-    const body = await response.json()
-    if (!Array.isArray(body.embeddings) || body.embeddings.length !== texts.length) {
-      throw new EmbeddingError('Ollama batch response did not hold one embedding per text')
-    }
-    return body.embeddings
-  }
-
-  async isAvailable () {
-    try {
-      const response = await fetch(`${this.baseUrl}/api/tags`, {
-        signal: AbortSignal.timeout(5000)
-      })
-      if (!response.ok) return false
-      const { models } = await response.json()
-      return models.some(m => m.name === this.model)
-    } catch {
-      return false
-    }
-  }
-}
+const PROVIDERS = { ollama: OllamaEmbeddingProvider, llamacpp: LlamaCppEmbeddingProvider }
 
 export class EmbeddingService {
-  constructor ({ provider, baseUrl, model, dimension }) {
-    if (provider !== 'ollama') {
-      throw new EmbeddingError(`Unsupported embedding provider "${provider}". Only "ollama" is implemented.`)
-    }
+  constructor ({ provider, baseUrl, apiKey = null, model, dimension }) {
+    const Provider = Object.hasOwn(PROVIDERS, provider) ? PROVIDERS[provider] : null
+    if (!Provider) throw new EmbeddingError(`Unsupported embedding provider "${provider}". Known: ${Object.keys(PROVIDERS).join(', ')}.`)
+    this.providerName = provider
     this.model = model
     this.dimension = dimension
-    this.provider = new OllamaEmbeddingProvider({ baseUrl, model, dimension })
+    this.provider = new Provider({ baseUrl, apiKey, model, dimension })
   }
 
-  static fromConfig (config) {
-    return new EmbeddingService(config.get('embedding'))
+  /** EMBEDDING_PROVIDER (ollama | llamacpp) overrides embedding.provider; the server's URL is OLLAMA_URL or LLAMACPP_URL. */
+  static fromConfig (config, env = process.env) {
+    const { provider: configured, model, dimension } = config.get('embedding')
+    const provider = env.EMBEDDING_PROVIDER || configured
+    if (!Object.hasOwn(PROVIDERS, provider)) throw new EmbeddingError(`EMBEDDING_PROVIDER must be ${Object.keys(PROVIDERS).join(' | ')}, got ${JSON.stringify(provider)}`)
+    const { baseUrl, apiKey } = localServer(provider, env)
+    return new EmbeddingService({ provider, baseUrl, apiKey, model, dimension })
+  }
+
+  /** What to check when isAvailable() is false, for the tools' messages. */
+  get unavailableHint () {
+    return this.providerName === 'llamacpp'
+      ? `llama.cpp is not reachable (LLAMACPP_URL), or serves no model or alias named ${this.model} (docs/llamacpp.md).`
+      : `Ollama is not reachable (OLLAMA_URL), or ${this.model} is not pulled.`
   }
 
   async embed (text) {

@@ -104,6 +104,15 @@ describe('askProviders', () => {
     expect(askProviders({})).toEqual([])
   })
 
+  it('offers llama.cpp as a local provider, the default only when there is no Ollama', () => {
+    const env = { LLAMACPP_URL: 'http://l:8080' }
+    expect(askProviders(env)).toMatchObject([{ name: 'llamacpp', kind: 'openai', baseUrl: 'http://l:8080/v1', apiKey: null, model: 'qwen2.5:3b', remote: false, timeoutMs: 300000 }])
+    expect(askProviders({ ...env, OLLAMA_URL: 'http://o' }).map(p => p.name)).toEqual(['ollama'])
+    const both = askProviders({ ...env, OLLAMA_URL: 'http://o', ASK_PROVIDERS: 'llamacpp,ollama', ASK_MODEL: 'tiny', LLAMACPP_MODEL: 'gemma' })
+    expect(both.map(p => `${p.name}/${p.model}`)).toEqual(['llamacpp/gemma', 'ollama/tiny'])
+    expect(() => askProviders({ ASK_PROVIDERS: 'llamacpp' })).toThrow(/LLAMACPP_URL/)
+  })
+
   it('builds the named hosted providers in order from the shared key names, skipping unkeyed ones', () => {
     const list = askProviders({ ASK_PROVIDERS: 'mistral, groq,ollama,openrouter', MISTRAL_API_KEY: 'a', GROQ_API_KEY: 'b', GROQ_MODEL: 'llama', GROQ_MAX_TOKENS: '900', OLLAMA_URL: 'http://o', ASK_MODEL: 'tiny' })
     expect(list.map(p => `${p.name}/${p.model}`)).toEqual(['mistral/mistral-small-latest', 'groq/llama', 'ollama/tiny'])

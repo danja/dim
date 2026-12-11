@@ -19,7 +19,7 @@ calendar, and a phone/PWA view. The plan and a dated work log with commit refs a
 npm test                      # core tests: offline, fast; run before every commit
 npm run test:store            # store tests: need Fuseki (and SPARQL_* env)
 npx standard <files>          # lint (StandardJS); a few errors predate you, don't add new ones
-node bin/serve.js             # app on :4110 (PORT); needs Fuseki + OLLAMA_URL
+node bin/serve.js             # app on :4110 (PORT); needs Fuseki + OLLAMA_URL (or LLAMACPP_URL, docs/llamacpp.md)
 docker compose up -d fuseki ollama   # services, on loopback only
 docker compose up -d --build app     # the app in Docker (data in the app-data volume, not ./data)
 ```

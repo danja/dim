@@ -26,7 +26,8 @@ tried per request, and the response echoes the `settings` used:
 
 `node bin/communities.js` clusters the links graph (plus each small topic as a
 hub) by label propagation with edges weighted by shared neighbours, asks a
-local LLM (`OLLAMA_URL`, `RAG_CONFIG.communities.summaryModel`) for a summary
+local LLM (`RAG_CONFIG.communities.summaryModel`; Ollama, or llama.cpp with
+`COMMUNITY_SUMMARISER=llamacpp`) for a summary
 of each cluster, embeds it and writes `data/communities.json` (derived;
 included in backups). A cluster with unchanged members keeps its summary, so
 reruns only pay for what changed; with no LLM a list of titles stands in
@@ -72,9 +73,10 @@ all fail the error lists why.
 |---|---|---|
 | `mistral` `groq` `openrouter` `google` `huggingface` `nvidia` | `<NAME>_API_KEY` (`GEMINI_API_KEY`, `HF_TOKEN`) | base URL and model as for bookmark summaries (`src/gnamgnam/enrich/summarise/providers.js`); override with `<NAME>_BASE_URL`, `<NAME>_MODEL`, `<NAME>_MAX_TOKENS` |
 | `ollama` | `OLLAMA_URL` | model `ASK_MODEL` (`qwen2.5:3b`) |
+| `llamacpp` | `LLAMACPP_URL` | model `LLAMACPP_MODEL` (`qwen2.5:3b`); see [llamacpp.md](llamacpp.md) |
 | `custom` | `CUSTOM_API_KEY` | `CUSTOM_BASE_URL` and `CUSTOM_MODEL` required |
 
-Unset, Ask uses Ollama alone. A named provider with no key is skipped (with a
+Unset, Ask uses Ollama alone (llama.cpp if only `LLAMACPP_URL` is set). A named provider with no key is skipped (with a
 warning); a list with nothing usable, or an unknown name, stops the server
 starting. Hosted providers receive the retrieved sources, i.e. parts of your
 notes, bookmarks and tasks, so nothing is used unless it is named here (not

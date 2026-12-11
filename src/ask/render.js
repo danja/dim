@@ -42,7 +42,7 @@ ${items.length ? `<ol class="sources">${items.map((item, i) => sourceItem(item, 
 export function renderAsk ({ turns = [], values = {}, tabs, session, ready, where = [] }) {
   const checked = name => values[name] ? ' checked' : ''
   const body = `<h1>Ask</h1>
-<p class="meta">Questions answered from what DIM holds, by graph retrieval over search, links and topics${ready ? '' : '. No model is configured (OLLAMA_URL), so you will get the retrieved sources only'}.${where.length ? ` Answers may come from ${esc(where.join(', '))}: the sources shown below are sent there.` : ''}</p>
+<p class="meta">Questions answered from what DIM holds, by graph retrieval over search, links and topics${ready ? '' : '. No model is configured (OLLAMA_URL or LLAMACPP_URL), so you will get the retrieved sources only'}.${where.length ? ` Answers may come from ${esc(where.join(', '))}: the sources shown below are sent there.` : ''}</p>
 <section id="chat" class="chat" aria-live="polite" aria-label="Conversation">
 ${turns.map(renderTurn).join('\n')}
 </section>
