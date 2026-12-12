@@ -109,7 +109,9 @@ export class FacetRegistry {
   iriFromUrl (url) {
     for (const facet of this.facets) {
       const found = facet.lookupUrl?.(url)
-      if (found) return found
+      // Only a string counts: a hook that returned a Promise would be taken
+      // as "found" for every URL.
+      if (typeof found === 'string' && found) return found
     }
     return null
   }

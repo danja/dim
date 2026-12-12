@@ -71,7 +71,9 @@ describe('archive facet', () => {
     expect(await facet.lookup('http://dannyayers.com/2004/08/01/elephants')).toMatchObject({ href: '/archive/dannyayers/2004/08/01/elephants' })
     expect((await facet.passage(`${SITE}journal/2024-05-30`)).text).toMatch('Post 2024-05-30')
     expect(await facet.lookup(`${SITE}journal/2024-05-30`)).toMatchObject({ label: 'Post 2024-05-30', href: '/archive/blog/journal/2024-05-30' })
-    expect(await facet.lookupUrl('https://danny.ayers.name/journal/2024-05-30.html')).toBe(`${SITE}journal/2024-05-30`)
+    // Synchronous, as the registry expects; an unknown URL is null, not a Promise.
+    expect(facet.lookupUrl('https://danny.ayers.name/journal/2024-05-30.html')).toBe(`${SITE}journal/2024-05-30`)
+    expect(facet.lookupUrl('https://elsewhere.org/x')).toBeNull()
     expect(await facet.aboutDomain('danny.ayers.name')).toEqual([{ label: '2 posts in the archive (danny.ayers.name)', href: '/archive/blog/', kind: 'archive' }])
     const day = await facet.day({ from: new Date('2024-07-01T00:00:00Z'), to: new Date('2024-07-02T00:00:00Z') })
     expect(day.map(d => d.label)).toEqual(['Wrote “Fuseki time” (danny.ayers.name)'])
@@ -117,5 +119,25 @@ describe('archive pages', () => {
   it('says when the blog store cannot be read', async () => {
     const base = await listen(archive([], { fail: 'connect ECONNREFUSED' }).blog)
     expect(await (await fetch(`${base}/archive/`)).text()).toMatch("This collection's store can't be read: connect ECONNREFUSED")
+  })
+})
+
+describe('lookupUrl before the first read', () => {
+  it('answers null at once and reads in the background', async () => {
+    const { blog } = archive([row('2024-05-30')])
+    const facet = createArchiveFacet({ collections: [blog] })
+    expect(facet.lookupUrl(`${SITE}journal/2024-05-30`)).toBeNull()
+    await blog.refreshing
+    expect(facet.lookupUrl(`${SITE}journal/2024-05-30`)).toBe(`${SITE}journal/2024-05-30`)
+  })
+
+  it('the registry takes only a string from a facet', async () => {
+    const { default: FacetRegistry } = await import('../../src/common/facets/FacetRegistry.js')
+    const registry = new FacetRegistry([
+      { id: 'a', label: 'A', routes () {}, lookupUrl: async () => 'http://purl.org/stuff/dim/post/x' },
+      { id: 'b', label: 'B', routes () {}, lookupUrl: url => url.endsWith('/b') ? 'http://purl.org/stuff/dim/post/b' : null }
+    ])
+    expect(registry.iriFromUrl('https://x.org/b')).toBe('http://purl.org/stuff/dim/post/b')
+    expect(registry.iriFromUrl('https://x.org/other')).toBeNull()
   })
 })

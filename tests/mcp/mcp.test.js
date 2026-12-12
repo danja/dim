@@ -108,7 +108,9 @@ describe('catalog', () => {
       blog: { store: stub, title: 'Blog', author: 'me' },
       calendar: stub,
       client: stub,
-      advisor: stub
+      advisor: stub,
+      projects: stub,
+      clones: stub
     }),
     defaultFacet: 'gnamgnam'
   })

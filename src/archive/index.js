@@ -61,11 +61,19 @@ export function createArchiveFacet ({ collections }) {
       return p ? { ...entry(p), type: 'post' } : null
     },
 
-    /** A post's own URL (http or https, with or without a trailing slash or .html) → its IRI. */
-    async lookupUrl (url) {
+    /**
+     * A post's own URL (http or https, with or without a trailing slash or
+     * .html) → its IRI. Synchronous, as the registry expects: from the posts
+     * last read (a collection not read yet answers null).
+     */
+    lookupUrl (url) {
       const bare = s => String(s).replace(/^https:/, 'http:').replace(/(\.html|\/)$/, '')
       const wanted = bare(url)
-      return (await all()).find(p => bare(p.iri) === wanted)?.iri ?? null
+      for (const c of collections) {
+        const found = c.cachedPosts().find(p => bare(p.iri) === wanted)
+        if (found) return found.iri
+      }
+      return null
     },
 
     async aboutDomain (host) {

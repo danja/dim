@@ -84,6 +84,18 @@ export class BlogArchive {
     return posts
   }
 
+  /**
+   * The posts last read, at once ([] before the first read). When they are
+   * stale a fresh read starts in the background. For synchronous hooks
+   * (lookupUrl).
+   */
+  cachedPosts () {
+    if (!this.cache || this.now() - this.cache.at >= this.cacheMs) {
+      if (!this.refreshing) this.refreshing = this.posts().finally(() => { this.refreshing = null })
+    }
+    return this.cache?.posts ?? []
+  }
+
   async byIri (postIri) {
     return (await this.posts()).find(p => p.iri === postIri) ?? null
   }
