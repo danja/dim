@@ -218,4 +218,33 @@ describe('Ask routes', () => {
     expect(html).toContain('name="similar" value="1" checked')
     expect((await fetch(`${base}/ask`, { method: 'POST', headers: JSON_AUTH, body: JSON.stringify({ q: '  ' }) })).status).toBe(400)
   })
+
+  it('answers from general knowledge without searching, or from both', async () => {
+    const { base, seen } = await app()
+    const general = await (await fetch(`${base}/ask`, { method: 'POST', headers: JSON_AUTH, body: JSON.stringify({ q: 'What is a VCO?', mode: 'general' }) })).json()
+    expect(general.mode).toBe('general')
+    expect(general.html).toContain('general knowledge')
+    expect(general.html).not.toContain('class="ctx"')
+    expect(seen[0].messages.at(-1).content).toBe('What is a VCO?')
+    expect(seen[0].messages[0].content).not.toContain('Use only the sources')
+
+    const mixed = await (await fetch(`${base}/ask`, { method: 'POST', headers: JSON_AUTH, body: JSON.stringify({ q: 'modular synth', mode: 'mixed' }) })).json()
+    expect(mixed.html).toContain('notes and general knowledge')
+    expect(seen[1].messages[0].content).toContain('Beyond your notes:')
+    expect(seen[1].messages.at(-1).content).toContain('Build a modular synth from kits.')
+
+    // An unknown mode is the default; retrieval-only overrides general.
+    expect((await (await fetch(`${base}/ask`, { method: 'POST', headers: JSON_AUTH, body: JSON.stringify({ q: 'synth', mode: 'bogus' }) })).json()).mode).toBe('notes')
+    const only = await (await fetch(`${base}/ask`, { method: 'POST', headers: JSON_AUTH, body: JSON.stringify({ q: 'synth', mode: 'general', contextOnly: '1' }) })).json()
+    expect(only.mode).toBe('notes')
+    expect(only.html).toContain('Synth &lt;DIY&gt;')
+  })
+
+  it('keeps the chosen mode in the form', async () => {
+    const { base } = await app()
+    const html = await (await fetch(`${base}/ask`, { method: 'POST', headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'text/html' }, body: new URLSearchParams({ q: 'synth', mode: 'mixed' }) })).text()
+    expect(html).toContain('<legend>Answer from</legend>')
+    expect(html).toContain('name="mode" value="mixed" checked')
+    expect(html).not.toContain('name="mode" value="notes" checked')
+  })
 })

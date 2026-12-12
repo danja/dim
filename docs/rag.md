@@ -52,8 +52,23 @@ settings: the **Settings** box has the three switches (similar items, cluster
 summaries, retrieval only) and a free-text field taking the option names above
 (`hops=1 fanout=6 wRelated=1`). The last four exchanges are sent as context.
 The owner only (it spends model time); without JavaScript the form posts and
-shows the one turn. `POST /ask` takes `{ q, tune?, contextOnly? }` as JSON with
-the token, so an agent can use it too (`dim_context` gives the sources alone).
+shows the one turn. `POST /ask` takes `{ q, mode?, tune?, contextOnly? }` as
+JSON with the token, so an agent can use it too (`dim_context` gives the
+sources alone).
+
+**Answer from** picks what the model may use (`mode`):
+
+| | `mode` | Searches DIM | The model may use |
+|---|---|---|---|
+| My notes only | `notes` (default) | yes | the sources alone; says so when they don't cover it |
+| My notes, then general knowledge | `mixed` | yes | the sources first, cited; then its own knowledge, in a paragraph beginning "Beyond your notes:" |
+| General knowledge (no search) | `general` | no | its own knowledge: a plain chat, no sources listed |
+
+`general` sends only the question and the last few exchanges to the model,
+nothing from the store. Retrieval only (`contextOnly`) always searches, so it
+overrides `general`. General questions show the model's limits more than
+questions about your notes do: a hosted model in `ASK_PROVIDERS` (below)
+answers them better than a small local one.
 
 Ask retrieves less than `/context.json` by default (6 items, 600 characters
 each; `ASK_CONFIG.retrieval`) because the model must read it all: a CPU-only
