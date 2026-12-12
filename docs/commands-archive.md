@@ -52,6 +52,20 @@ Each run replaces the collection's graph. The collection must be in
   is its page, and `….md.md` its Markdown.
 - **makesite** (`src/archive/sources/makesite.js`): `YYYY-MM-DD-slug.md`
   files with `<!-- title: … -->`; published at `<site><slug>/`.
+- **A lost WordPress blog** (`--wayback <host>`; `src/archive/sources/wayback.js`,
+  `wordpress.js`): the HTML pages the Wayback Machine holds for the host,
+  each fetched as first served (no toolbar, links as they were), one every
+  4 s, waiting when it answers 429 or 503. Pages are kept in
+  `data/cache/wayback/<host>/`, so a re-run fetches only what's missing.
+  Every `<article>` counts, on post pages and on month and "page 2"
+  listings alike (posts that were never captured on their own are often
+  there); the fuller copy of a post wins. A post's address is its
+  permalink without the trailing slash. Tag, category and author listings
+  are skipped as repeats.
+
+  ```sh
+  node bin/archive-load.js elfquake-blog --wayback elfquake.wordpress.com
+  ```
 
 ## Where the posts come from
 

@@ -43,12 +43,25 @@ Added 2026-12-12. A priority project: index it more thoroughly than usual.
       with 15 tasks from docs/next-actions.md. Left: link the key docs to the project once the
       app is rebuilt; data the collectors gathered may be on an old drive (a task)
 - [ ] Earlier material from the expired elfquake.org and elfquake.wordpress.com: look for
+      (2026-12-12: elfquake.org has one capture, the 2024 front page. The blog has ~30 posts
+      2016–2023 in the Wayback Machine; `archive-load.js elfquake-blog --wayback
+      elfquake.wordpress.com` is ready, but the Wayback Machine was rate-limiting this machine
+      after the dead-link lookups: run it again later)
       Wayback Machine snapshots (and a WordPress export, if one survives anywhere), and load
       the posts as Archive collections, tagged `elfquake`
 - [ ] Links worth bookmarking from Twitter, @danja (elfquake and in general). The API is paid,
       so this needs the account's data export (X → Settings → Your account → Download an archive
       of your data; HUMANS.md). Import the tweets' links as bookmarks tagged `twitter` (and
       `elfquake` where relevant), the tweet text as context, then link-check them
+
+## GitHub repos
+
+- [x] Skim every repo under github.com/danja: mostly old archive material, so a light pass
+      over the READMEs is enough. One short entry each in DIM (what it is, when, live or
+      archived), tagged by topic; the few still alive get the clone treatment (bin/clones.js)
+      Done 2026-12-12: 296 repos as bookmarks (197 own, 99 forks), the README's opening as
+      context; tags `github`, `mine`/`fork`, `active` (pushed since 2025)/`old`, language and
+      topic. Not yet link-checked (enrich --only-new)
 
 ## Claude and other machines
 
