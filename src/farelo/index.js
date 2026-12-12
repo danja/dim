@@ -1,5 +1,6 @@
 import { registerRoutes } from './api/routes.js'
 import { registerAdvisorRoutes } from '../advisor/api/routes.js'
+import { registerProjectRoutes } from './api/projectRoutes.js'
 import { taskPath } from './api/common.js'
 import { STATES, STATE_LABELS } from './tasks.js'
 import { tokenise } from '../common/search/LexicalIndex.js'
@@ -10,8 +11,12 @@ import { plainText } from '../common/outline/OutlineParser.js'
  * Farelo — tasks on a Kanban board, with Getting Things Diced to pick the
  * next one (docs/plan-detail.md Phase 6). Tasks live in graph:facet/farelo.
  */
-/** advisor: the "What next?" Advisor (src/advisor), mounted at /farelo/next. */
-export function createFareloFacet ({ store, rolls = null, rng, advisor = null }) {
+/**
+ * advisor: the "What next?" Advisor (src/advisor), mounted at /farelo/next.
+ * projects: a ProjectStore (project details, /farelo/projects); clones: a
+ * CloneStore (local clones, shown on projects), each optional.
+ */
+export function createFareloFacet ({ store, rolls = null, rng, advisor = null, projects = null, clones = null }) {
   if (!store) throw new Error('Farelo needs a TaskStore')
   const label = task => plainText(task.title)
   return {
@@ -21,7 +26,8 @@ export function createFareloFacet ({ store, rolls = null, rng, advisor = null })
     types: { task: '/farelo/task/' },
 
     routes (router, ctx) {
-      registerRoutes(router, { store, rolls, rng, ...ctx })
+      registerRoutes(router, { store, rolls, rng, projects, clones, ...ctx })
+      if (projects) registerProjectRoutes(router, { store, projects, clones, ...ctx })
       if (advisor) {
         advisor.registry = ctx.registry
         registerAdvisorRoutes(router, { advisor, ...ctx })

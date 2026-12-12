@@ -12,6 +12,8 @@ import Repository from './common/store/Repository.js'
 import LinkStore from './common/links/LinkStore.js'
 import OutlineStore from './trestle/OutlineStore.js'
 import TaskStore from './farelo/TaskStore.js'
+import ProjectStore from './farelo/projects/ProjectStore.js'
+import CloneStore from './signals/CloneStore.js'
 import WikiStore from './wiki/WikiStore.js'
 import NewsStore from './news/NewsStore.js'
 import FeedInbox from './news/FeedInbox.js'
@@ -53,6 +55,8 @@ export async function buildApp ({ config, projectRoot, env = process.env }) {
 
   const outlines = new OutlineStore({ client, repository, links })
   const tasks = new TaskStore({ client, repository, links })
+  const projects = new ProjectStore({ client, repository, tasks })
+  const clones = new CloneStore({ client, registry })
   const wiki = new WikiStore({ client, repository, links })
   const newsStore = new NewsStore({ client, repository, links })
   const poller = new Poller({ store: newsStore })
@@ -65,12 +69,12 @@ export async function buildApp ({ config, projectRoot, env = process.env }) {
   advisor.relatedIndex = related
   const rolls = new RollLog({ client, registry })
   const blog = { store: posts, title: env.BLOG_TITLE || 'Blog', author: env.BLOG_AUTHOR || 'owner' }
-  const facets = createFacets({ search, autoEnrich, outlines, tasks, rolls, wiki, news: { store: newsStore, poller, inbox }, blog, calendar: events, client, advisor, ask: { providers: askProviders(env) } })
+  const facets = createFacets({ search, autoEnrich, outlines, tasks, rolls, wiki, news: { store: newsStore, poller, inbox }, blog, calendar: events, client, advisor, projects, clones, ask: { providers: askProviders(env) } })
 
   const communities = await CommunityIndex.open(path.join(path.dirname(path.resolve(projectRoot, config.get('index.path'))), 'communities.json'))
   const topics = new TopicStore({ client })
   const hashtags = new HashtagStore({ client })
-  return { client, index, embeddings, search, autoEnrich, related, topics, communities, hashtags, registry, repository, links, stores: { outlines, tasks, wiki, news: newsStore, posts, events, rolls }, inbox, poller, advisor, facets }
+  return { client, index, embeddings, search, autoEnrich, related, topics, communities, hashtags, registry, repository, links, stores: { outlines, tasks, projects, clones, wiki, news: newsStore, posts, events, rolls }, inbox, poller, advisor, facets }
 }
 
 /**

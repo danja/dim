@@ -120,7 +120,7 @@ small, .meta { color: var(--muted); font-size: 0.875rem; }
   margin-bottom: var(--gap);
 }
 
-input[type="search"], input[type="text"], select {
+input[type="search"], input[type="text"], input[type="url"], input[type="number"], input[type="date"], input[type="time"], select {
   width: 100%;
   min-height: 44px;
   padding: 0.5rem 0.75rem;
@@ -418,6 +418,8 @@ main:has(.board) { max-width: 90rem; }
 .deps { list-style: none; padding: 0; display: grid; gap: 0.35rem; }
 .history ol { padding-left: 1.25rem; font-size: 0.875rem; }
 .edit select[multiple] { min-height: 6rem; }
+/* A disclosure is a tap target too: 44px tall, the marker kept. */
+summary { min-height: 44px; padding-block: 0.65rem; box-sizing: border-box; cursor: pointer; }
 
 .dice-list { width: 100%; border-collapse: collapse; margin: 1rem 0; }
 .dice-list caption { text-align: left; color: var(--muted); font-size: 0.875rem; padding-bottom: 0.5rem; }

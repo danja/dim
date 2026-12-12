@@ -51,6 +51,20 @@ machine") and put `RESTIC_REPOSITORY` and `RESTIC_PASSWORD_FILE` in
 `~/.config/dim/backup.env`. Until then the nightly log says the copy was
 skipped.
 
+## Projects from your clones (once DIM runs again)
+
+When the store is up, scan your clones and turn the ones you care about
+into projects (docs/commands-farelo.md, "Projects"):
+
+```sh
+node bin/clones.js --root ~/github
+```
+
+Then open http://localhost:4110/farelo/projects: **Make a project** on each
+clone you want to track, and give each a status and goal through
+**Review**. Add real-world projects with **New project**. Rerun the scan
+whenever you like (a server timer is planned).
+
 ## Check and judge (Claude can't do these)
 
 Open items from `TODO.md` that need your eyes, your data or your decision:

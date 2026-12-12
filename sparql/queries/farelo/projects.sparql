@@ -1,0 +1,15 @@
+# The details of every project (Phase 15), one row each.
+SELECT ?project ?kind ?state ?goal ?why ?reviewEvery ?reviewedAt ?repository ?clonePath
+WHERE {
+  GRAPH ${graph} {
+    ?project a dim:Project .
+    OPTIONAL { ?project dim:projectKind ?kind }
+    OPTIONAL { ?project dim:projectStatus ?state }
+    OPTIONAL { ?project dim:goal ?goal }
+    OPTIONAL { ?project dim:why ?why }
+    OPTIONAL { ?project dim:reviewEvery ?reviewEvery }
+    OPTIONAL { ?project dim:reviewedAt ?reviewedAt }
+    OPTIONAL { ?project dim:repository ?repository }
+    OPTIONAL { ?project dim:clonePath ?clonePath }
+  }
+}

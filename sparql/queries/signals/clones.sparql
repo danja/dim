@@ -1,0 +1,19 @@
+# Every scanned clone, one row each, its open items joined by newlines.
+SELECT ?clone ?name ?path ?repository ?branch ?uncommitted ?ahead ?behind ?lastCommitAt ?lastCommitMessage ?scannedAt
+       (GROUP_CONCAT(DISTINCT ?todo; separator="\n") AS ?todos)
+       (GROUP_CONCAT(DISTINCT ?inbox; separator="\n") AS ?inboxes)
+WHERE {
+  GRAPH ${graph} {
+    ?clone a dim:Clone ; rdfs:label ?name ; dim:clonePath ?path ; dim:uncommitted ?uncommitted ; dim:scannedAt ?scannedAt .
+    OPTIONAL { ?clone dim:repository ?repository }
+    OPTIONAL { ?clone dim:branch ?branch }
+    OPTIONAL { ?clone dim:ahead ?ahead }
+    OPTIONAL { ?clone dim:behind ?behind }
+    OPTIONAL { ?clone dim:lastCommitAt ?lastCommitAt }
+    OPTIONAL { ?clone dim:lastCommitMessage ?lastCommitMessage }
+    OPTIONAL { ?clone dim:todoItem ?todo }
+    OPTIONAL { ?clone dim:inboxItem ?inbox }
+  }
+}
+GROUP BY ?clone ?name ?path ?repository ?branch ?uncommitted ?ahead ?behind ?lastCommitAt ?lastCommitMessage ?scannedAt
+ORDER BY ?name

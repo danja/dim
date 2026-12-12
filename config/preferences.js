@@ -121,3 +121,11 @@ export const ASK_CONFIG = {
   historyChars: 1500, // per answer
   maxQuestion: 2000
 }
+
+// Projects (Phase 15): how often each is due a review when it has no
+// cadence of its own (days); done projects are never due.
+export const PROJECT_CONFIG = {
+  reviewEvery: { active: 7, paused: 30, someday: 90 },
+  // Repositories whose clone saw no commit for this long count as quiet.
+  quietDays: 14
+}

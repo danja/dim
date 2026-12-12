@@ -129,6 +129,42 @@ dim:dependsOn a owl:ObjectProperty ; rdfs:domain dim:Task ; rdfs:range dim:Task 
 dim:doneAt a owl:DatatypeProperty ; rdfs:domain dim:Task ; rdfs:range xsd:dateTime .
 dim:archivedAt a owl:DatatypeProperty ; rdfs:domain dim:Task ; rdfs:range xsd:dateTime ;
     rdfs:comment "When the task was archived: hidden from the board, the dice and search, but kept and restorable." .
+## Project details (Phase 15), on the dim:Project itself, owned by
+## ProjectStore (a task write never touches them).
+dim:projectKind a owl:DatatypeProperty ; rdfs:domain dim:Project ; rdfs:range xsd:string ;
+    rdfs:comment "software (has a repository) or real-world (documented in DIM)." .
+dim:projectStatus a owl:DatatypeProperty ; rdfs:domain dim:Project ; rdfs:range xsd:string ;
+    rdfs:comment "active, paused, someday or done. Separate from dim:status, the project's place on the board." .
+dim:goal a owl:DatatypeProperty ; rdfs:domain dim:Project ; rdfs:range xsd:string ;
+    rdfs:comment "The current goal or milestone." .
+dim:why a owl:DatatypeProperty ; rdfs:domain dim:Project ; rdfs:range xsd:string ;
+    rdfs:comment "Why the project matters." .
+dim:reviewEvery a owl:DatatypeProperty ; rdfs:domain dim:Project ; rdfs:range xsd:integer ;
+    rdfs:comment "Days between reviews. Absent: PROJECT_CONFIG's default for the project's status." .
+dim:reviewedAt a owl:DatatypeProperty ; rdfs:domain dim:Project ; rdfs:range xsd:dateTime ;
+    rdfs:comment "When the project was last reviewed." .
+dim:repository a owl:ObjectProperty ;
+    rdfs:comment "A project's or clone's repository, as a web URL (https://github.com/owner/name)." .
+dim:clonePath a owl:DatatypeProperty ; rdfs:range xsd:string ;
+    rdfs:comment "Absolute path of a local git clone." .
+
+## Local clones (graph:source/clones, replaced by bin/clones.js on each run).
+dim:Clone a owl:Class ; rdfs:label "Local clone" ;
+    rdfs:comment "A git repository on this machine, as last scanned." .
+dim:branch a owl:DatatypeProperty ; rdfs:domain dim:Clone ; rdfs:range xsd:string .
+dim:uncommitted a owl:DatatypeProperty ; rdfs:domain dim:Clone ; rdfs:range xsd:integer ;
+    rdfs:comment "Changed or untracked files." .
+dim:ahead a owl:DatatypeProperty ; rdfs:domain dim:Clone ; rdfs:range xsd:integer ;
+    rdfs:comment "Commits not pushed to the upstream branch. Absent when there is no upstream." .
+dim:behind a owl:DatatypeProperty ; rdfs:domain dim:Clone ; rdfs:range xsd:integer .
+dim:lastCommitAt a owl:DatatypeProperty ; rdfs:domain dim:Clone ; rdfs:range xsd:dateTime .
+dim:lastCommitMessage a owl:DatatypeProperty ; rdfs:domain dim:Clone ; rdfs:range xsd:string .
+dim:todoItem a owl:DatatypeProperty ; rdfs:domain dim:Clone ; rdfs:range xsd:string ;
+    rdfs:comment "An open item in the repository's TODO.md." .
+dim:inboxItem a owl:DatatypeProperty ; rdfs:domain dim:Clone ; rdfs:range xsd:string ;
+    rdfs:comment "An item in the repository's INBOX.md." .
+dim:scannedAt a owl:DatatypeProperty ; rdfs:range xsd:dateTime .
+
 dim:Roll a owl:Class ; rdfs:subClassOf prov:Activity ; rdfs:label "Dice roll" ;
     rdfs:comment "One Getting Things Diced roll: the dice, the target hit, the task picked." .
 dim:diceSum a owl:DatatypeProperty ; rdfs:domain dim:Roll ; rdfs:range xsd:integer .

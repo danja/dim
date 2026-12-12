@@ -247,6 +247,18 @@ dim:TaskShape a sh:NodeShape ;
     sh:property [ sh:path dim:doneAt ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
     sh:property [ sh:path dim:archivedAt ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] .
 
+## Project details (Phase 15).
+dim:ProjectShape a sh:NodeShape ;
+    sh:targetClass dim:Project ;
+    sh:property [ sh:path dim:projectKind ; sh:maxCount 1 ; sh:in ( "software" "real-world" ) ; sh:message "A project is software or real-world." ] ;
+    sh:property [ sh:path dim:projectStatus ; sh:maxCount 1 ; sh:in ( "active" "paused" "someday" "done" ) ; sh:message "A project is active, paused, someday or done." ] ;
+    sh:property [ sh:path dim:goal ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:maxLength 500 ; sh:message "One goal, at most 500 characters." ] ;
+    sh:property [ sh:path dim:why ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:maxLength 2000 ; sh:message "One reason, at most 2,000 characters." ] ;
+    sh:property [ sh:path dim:reviewEvery ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 365 ; sh:message "Review every 1–365 days." ] ;
+    sh:property [ sh:path dim:reviewedAt ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path dim:repository ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:pattern "^https?://" ; sh:message "One repository, as a web URL." ] ;
+    sh:property [ sh:path dim:clonePath ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^/" ; sh:message "One clone path, absolute." ] .
+
 ## Wiki.
 dim:WikiPageShape a sh:NodeShape ;
     sh:targetClass dim:WikiPage ;

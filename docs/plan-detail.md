@@ -60,6 +60,11 @@ These apply to every phase; a task isn't done if it breaks one.
 | 11 | "What next?" advisor | 6, 3, 4 | `[x]` (local check pending) |
 | 12 | Operations: backup, auth, deploy hardening | runs alongside | `[x]` |
 | 13 | Cross-facet contact | 3–11 | `[x]` (people later) |
+| 14 | Calendar | 4 | `[x]` |
+| 15 | Projects as first-class things | 13.5 | `[~]` waiting-for to do |
+| 16 | Signals: clones, GitHub, Claude sessions | 15 | `[~]` clones done |
+| 17 | "Where was I?" per project | 16 | `[ ]` |
+| 18 | Next best action, on a Today page | 11, 16, 17 | `[ ]` |
 
 Phases 5–8 are independent of each other once Phase 4 is done and can be
 taken in any order; the order above puts the todo graph (Farelo) and the
@@ -1052,6 +1057,152 @@ invitations or sync with other calendars.
 
 ---
 
+## Phases 15–18 — DIM as a pre-emptive planner
+
+**Aim (2026-12-12):** DIM as memory, with the emphasis on project
+management, so that at any moment it can say what the next best action
+is. Many projects: software ones on GitHub, real-world ones documented in
+DIM itself.
+
+**Decisions (Danny, 2026-12-12):**
+- Real-world projects live in DIM: a project record with a wiki page for
+  its description. No outside signals for those; their state comes from
+  tasks, appointments, "waiting for" items and reviews.
+- The prompt is a **page you open**, not notifications.
+- Claude Code session history goes into DIM. Privacy isn't a concern,
+  except for secrets: passwords and keys never enter the store.
+
+**Ground rules:** DIM suggests and you decide; nothing creates or changes
+tasks by itself, and every suggestion carries its reasons. The ranking
+stays deterministic (Phase 11's scorer); the local LLM writes summaries
+and phrasing, never the order. Cheap signals (git, dates) before the LLM.
+GitHub is read-only.
+
+Context: the old machine died (2026-12-11) and its store is on a drive
+that can't yet be read. Phase 16 rebuilds most of the software-project
+picture from GitHub and the clones without retyping.
+
+## Phase 15 — Projects as first-class things
+
+Builds on the project hub (13.5), where a project is a task with
+sub-tasks.
+
+### Tasks
+
+- [x] A project record: kind (software | real-world), status (active,
+      paused, someday, done), the current goal or milestone, why it
+      matters, how often to review it (days), and for software its
+      repository URL and local clone path. `dim:` properties and shape;
+      existing projects (`isProject`) carry over with status active.
+      *Done:* `src/farelo/projects/` (`ProjectStore` owns its own
+      predicates on the project resource, so task writes never touch them;
+      `dim:ProjectShape`); unset cadence falls back to `PROJECT_CONFIG`.
+- [~] Real-world projects: a wiki page as the description, linked
+      `partOf`; appointments linked to a project show on its page.
+      *So far:* kind real-world, and the hub already gathers linked pages;
+      appointments not yet.
+- [ ] "Waiting for" items: something or someone you're waiting on, since
+      when, and when to chase. Kept on the project page; overdue ones count
+      as actions (Phase 18).
+- [x] Projects page: every project by status, with its goal, last activity
+      and when it's next due a review.
+- [x] Review page: projects due a review, one at a time. Still active?
+      Goal still right? Anything stuck or waiting? Marking one reviewed
+      records the date (change log).
+
+### Acceptance
+
+- Create, edit and review a project of each kind through the UI; old
+  projects still work; core + store tests; browser check at 375 px.
+
+## Phase 16 — Signals: clones, GitHub, Claude sessions
+
+Gathered by a tool (`bin/signals.js`, also on a server timer like the
+related sync), each source into its own `graph:source/*`, replaced on each
+run (rebuildable, so not hand-edited).
+
+### Tasks
+
+- [x] **Local clones** (a configured root, e.g. `~/github`): per repo, the
+      branch, uncommitted changes, unpushed commits, the last commits
+      (message, date), and the open items in its `TODO.md` and `INBOX.md`.
+      A repo with no project offers "Make a project" (prefilled).
+      *Done:* `bin/clones.js` (`--dry-run`), `src/signals/`; shown on project
+      pages, the projects page and reviews. Not yet on a server timer.
+- [ ] **GitHub** (`GITHUB_TOKEN`, read only): per repo, open issues and pull
+      requests (who is waiting on whom, and since when), the CI state of the
+      default branch, the last release, the last push.
+- [ ] **Claude Code sessions** (`~/.claude/projects/*/*.jsonl`): per session,
+      its project (from the entries' `cwd`, not the folder name, which loses
+      dashes), start and end, the user's messages, Claude's replies and the
+      compaction summaries. Tool calls and their output are left out: they
+      are bulky, and that's where secrets turn up.
+- [ ] **Secrets filter** on everything above before it's stored: known key
+      shapes (`ghp_`, `github_pat_`, `sk-`, `AKIA`, private key blocks, JWTs,
+      `Bearer …`), `NAME=value` where the name says TOKEN, KEY, SECRET or
+      PASSWORD, and the literal values in `.env`. A match is replaced with
+      `[redacted]` and counted in the tool's report.
+- [ ] Sessions and commits join the one vector index (13.3), so Ask and
+      Related find "what did I decide about X".
+
+### Acceptance
+
+- Fixture repos, a canned GitHub API and sample transcripts give exact
+  triples; the secrets filter has its own test corpus (no false negatives
+  on the listed shapes); reruns change nothing when the sources haven't.
+- Live: run on `~/github` and this machine's sessions; spot-check that no
+  secret got through (search the store for `.env` values).
+
+## Phase 17 — "Where was I?" per project
+
+### Tasks
+
+- [ ] A resume card on each project page: what changed last (commits,
+      edits, sessions), what's half done (uncommitted work, Doing tasks,
+      open TODO items), what's waiting (on you: pull requests, issues; on
+      others: waiting-for items), and the last session's loose ends.
+- [ ] An LLM summary of that card in two or three sentences (local model,
+      `ASK_PROVIDERS`), cached against the card's inputs so it's only
+      rewritten when something changed; the card shows without it.
+- [ ] The projects page (15) shows each project's one-line state.
+
+### Acceptance
+
+- Deterministic card from fixtures; the summary is optional and never
+  blocks the page; judged on five real projects (HUMANS.md).
+
+## Phase 18 — Next best action, on a Today page
+
+### Tasks
+
+- [ ] **Derived actions** besides tasks, each linked to its project and
+      source: push unpushed commits; commit or tidy old uncommitted work;
+      fix failing CI; answer a pull request or issue someone is waiting on;
+      chase an overdue waiting-for; review a project that's due; prepare for
+      an appointment in the next two days; pick up a quiet project's
+      smallest ready task.
+- [ ] **New scoring features** (Phase 11 scorer, same reasons and learning):
+      momentum (the project you worked on today; switching costs),
+      someone waiting (others' time counts double), calendar fit (time to
+      the next appointment), time of day (learnt from when you finish
+      things), project status (paused and someday projects drop out).
+- [ ] **Today page** (`/today`, the page to open): the top three actions
+      with reasons and the resource to start with, today's appointments,
+      what's waiting on you, projects due a review, and yesterday at a
+      glance (13.6). "Do this now" and "Not now" as on `/farelo/next`.
+- [ ] **Outcomes:** for each suggestion, whether you took it and whether
+      it got done; a page with how often the top pick was taken, so the
+      weights can be judged on evidence.
+- [ ] Phone: the Today page fits Squirt (link from its home).
+
+### Acceptance
+
+- Fixture day (tasks, signals, calendar, clock) gives an exact, explained
+  list; derived actions disappear when their cause does; browser check;
+  two weeks of real use, then retune weights from the outcomes.
+
+---
+
 ## Open questions
 
 | # | Question | Raised | Decision |
@@ -1149,3 +1300,5 @@ Newest last. One line per meaningful step: date · phase · what · ref.
 | 2026-12-11 | 13 | llama.cpp as an alternative to Ollama (`docs/llamacpp.md`): `EMBEDDING_PROVIDER`, `ASK_PROVIDERS`, `ENRICH_SUMMARISER` and `COMMUNITY_SUMMARISER` each take `llamacpp` (`LLAMACPP_URL`, `LLAMACPP_MODEL`); Ollama stays the default. Shared `src/common/llm/` (`local.js`, `chat.js`); router preset `config/llamacpp/models.ini`; compose service behind a profile; `bin/embedding-compare.js` to check the vectors before switching. `ASK_PROVIDERS` and `ASK_MODEL` now reach the Docker app. 438 core tests (12 new); lint clean. | 9e17fae |
 | 2026-12-11 | 13 | GPU for the local models (`docs/llamacpp.md`): `docker-compose.gpu.yml` (CUDA image for llama.cpp, the card for Ollama; needs the NVIDIA Container Toolkit, see HUMANS.md), a Docker-free Vulkan route, and an optional `qwen4` preset (Qwen4-35B-A3B, Ora 2.6bpw, thinking off) for 12 GB cards. Embeddings stay on the CPU to leave room for it. Checked on the RTX 5070 with the Vulkan build: embeddings about 40 times faster than the CPU, same vectors (cosine ≥ 0.999996). The preset parses and resolves the right files; neither the Docker route nor Qwen 4 itself has been run yet. | uncommitted |
 | 2026-12-12 | 13 | Nightly backups, automatic: `bin/backup-nightly.sh` (snapshot → `restore.js latest --check` → restic copy and prune if `~/.config/dim/backup.env` names a repository; each step only if the one before worked), `deploy/dim-backup.{service,timer}` (03:17, `Persistent=true` makes up missed nights), `bin/restore.js --where`; docs/backup.md "Every night, automatically", HUMANS.md. Checked against a stand-in store and restic: skip, copy, store down (stops, exit 1), corrupt backup (check fails); units pass `systemd-analyze verify`, and they and dim.service now point at this machine (/home/danny/github/dim, Node v26.15.0) after the old one died. Not installed. | uncommitted |
+| 2026-12-12 | 15–18 | Planned DIM as a pre-emptive planner: projects first-class (software and real-world, review cadence, waiting-for), signals from clones, GitHub and Claude sessions with a secrets filter, a per-project "Where was I?" card, derived actions and a `/today` page. Decisions from Danny recorded with the phases. | uncommitted |
+| 2026-12-12 | 15–16 | Projects page, reviews and project details (kind, status, goal, why, review cadence, repository, clone; `ProjectStore`, `dim:ProjectShape`, `PROJECT_CONFIG`); `bin/clones.js` scans local clones into `graph:source/clones` (branch, changed, unpushed, last commit, TODO/INBOX items), shown on projects and reviews, with Make a project for unclaimed ones. Base CSS: number/url/date/time fields and disclosures now 44px. 467 core tests (29 new); Chromium at 375 and 1280 px, light and dark: axe clean, no sideways scroll, new controls ≥44px. Dry run on ~/github: 6 clones in 0.9 s. Not run against a live store (none on this machine yet). | uncommitted |

@@ -20,17 +20,18 @@ import { stubFacet } from './common/facets/stubFacet.js'
  * WikiStore (likewise). news: { store, poller } (likewise). blog:
  * { store, title, author } (likewise). calendar: an EventStore (likewise). client: the SPARQL client, for
  * Squirt's timeline and bookmark capture. advisor: the "What next?" Advisor
- * (shown in Farelo and on Squirt). autoEnrich: fetches, summarises and
+ * (shown in Farelo and on Squirt). projects / clones: a ProjectStore and
+ * CloneStore for Farelo's projects pages (optional). autoEnrich: fetches, summarises and
  * embeds bookmarks saved in DIM (src/gnamgnam/AutoEnricher.js).
  */
-export function createFacets ({ search, autoEnrich = null, outlines = null, tasks = null, rolls = null, wiki = null, news = null, blog = null, calendar = null, client = null, advisor = null, ask = {} }) {
+export function createFacets ({ search, autoEnrich = null, outlines = null, tasks = null, rolls = null, wiki = null, news = null, blog = null, calendar = null, client = null, advisor = null, projects = null, clones = null, ask = {} }) {
   return [
     createGnamgnamFacet({ search, autoEnrich }),
     outlines
       ? createTrestleFacet({ store: outlines })
       : stubFacet({ id: 'trestle', label: 'Trestle', phase: 5, description: 'Outliner: the Workflowy outline, editable, with every link one click away.' }),
     tasks
-      ? createFareloFacet({ store: tasks, rolls, advisor })
+      ? createFareloFacet({ store: tasks, rolls, advisor, projects, clones })
       : stubFacet({ id: 'farelo', label: 'Farelo', phase: 6, description: 'Kanban board with Getting Things Diced: pick the next task by a priority-weighted dice roll.' }),
     wiki
       ? createWikiFacet({ store: wiki })

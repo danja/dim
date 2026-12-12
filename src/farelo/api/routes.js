@@ -13,6 +13,7 @@ import { rankForDice } from '../tasks.js'
 import { diceList, pick, nextState, POLICIES } from '../dice.js'
 import { resolvedLinks } from '../../common/links/resolvedLinks.js'
 import { gatherProject } from './projectHub.js'
+import { projectEntry } from '../projects/overview.js'
 import { relatedFor } from '../../common/related/relatedFor.js'
 
 /** Farelo HTTP routes, mounted at /farelo. */
@@ -22,7 +23,7 @@ const MAKERS = ['wiki', 'trestle']
 const list = value => [].concat(value ?? []).map(String).filter(Boolean)
 const notFound = () => Object.assign(new Error('No such task'), { status: 404 })
 
-export function registerRoutes (router, { store, rolls, rng = Math.random, tabs, services, registry, origin }) {
+export function registerRoutes (router, { store, rolls, rng = Math.random, projects = null, clones = null, tabs, services, registry, origin }) {
   const find = async id => (await store.get(id)) ?? Promise.reject(notFound())
   const syncMentions = async (task, actor) => {
     if (!services.links) return
@@ -54,6 +55,10 @@ export function registerRoutes (router, { store, rolls, rng = Math.random, tabs,
       const taskLinks = new Map()
       for (const child of all.filter(t => t.project === task.iri)) taskLinks.set(child.iri, await resolvedLinks({ services, registry }, child.iri))
       hub = gatherProject({ project: task, tasks: all, links, taskLinks })
+      if (projects && task.isProject) {
+        const scan = clones ? await clones.list().catch(() => []) : []
+        hub.entry = projectEntry({ project: task, details: await projects.get(task) }, { tasks: all, clones: scan })
+      }
     }
     return sendHtml(response, 200, renderTaskPage({ task, tasks: all, links, hub, related: await relatedFor({ services, registry }, task.iri, [task.title, task.note].filter(Boolean).join('\n\n')), historyEntries, tabs, session }))
   })

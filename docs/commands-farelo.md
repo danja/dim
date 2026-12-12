@@ -80,6 +80,11 @@ A roll that hits an empty number rolls again. Every roll is recorded
 | `POST /farelo/task/<id>/archive` | hide a task (kept, with `dim:archivedAt`); tasks that waited on it or belonged to it are released. This is what the Archive buttons on cards and task pages do |
 | `POST /farelo/task/<id>/restore` | bring an archived task back to its column |
 | `POST /farelo/task/<id>/delete` | erase a task for good (no button; API only) |
+| `/farelo/projects` | every project by status, reviews due, clones with no project (`.json`) |
+| `/farelo/projects/review` | the next project due a review (`?skip=<id>,…`) |
+| `POST /farelo/projects` | `title`, and any project details: make a project |
+| `POST /farelo/task/<id>/project` | any of `kind`, `state`, `goal`, `why`, `reviewEvery`, `repository`, `clonePath` (a project only) |
+| `POST /farelo/task/<id>/reviewed` | the same fields, plus today as the last review |
 | `POST /farelo/dice` | `policy` = `replace` \| `skip` \| `new`, plus the round's `exclude`, `skip`, `lastTask`, `lastTarget`; JSON gives `{ picked, state }` |
 
 **Note:** `node bin/trestle-import.js --replace` recreates the outline's
@@ -98,6 +103,44 @@ gathers the project in one place:
   page's **Links** panel (kind *part of*, pick the project), or from the
   **Add** box on the project page.
 - **Used by its tasks:** the resources its tasks link to.
+
+## Projects — `/farelo/projects`
+
+Every project, grouped by status (active, paused, someday, done), each with
+its goal, progress, last activity and, for software, its clone's state.
+Linked from the board (**Projects**) and from every project page.
+
+**Details** (on the project's page, **Edit project details**):
+
+| Field | |
+|---|---|
+| Status | active, paused, someday or done; separate from the task's column on the board. None set counts as active |
+| Kind | software (has a repository) or real-world (documented in DIM: describe it on a wiki page linked *part of* it) |
+| Goal | the current goal or milestone, one line |
+| Why | why it matters |
+| Review every | days between reviews. Empty: `PROJECT_CONFIG.reviewEvery` in `config/preferences.js` (active 7, paused 30, someday 90); done projects are never due |
+| Repository, Local clone folder | for software: tie the project to its clone (by folder first, then repository URL) |
+
+**Reviews** (`/farelo/projects/review`): the projects due, oldest review
+first (never reviewed counts as due now), one at a time, with their clone
+and progress. Change what needs changing and press **Reviewed**, or **Skip
+for now**. An active project with nothing happening for
+`PROJECT_CONFIG.quietDays` (14) is marked *quiet*.
+
+**Local clones:** `bin/clones.js` scans the git repositories directly under
+a folder into `graph:source/clones`, replacing the last scan:
+
+```sh
+node bin/clones.js --root ~/github --dry-run   # what it finds; writes nothing, needs no store
+node bin/clones.js --root ~/github             # or CLONES_ROOT=~/github
+```
+
+For each: branch, changed files, commits not pushed (none counted without an
+upstream), the last commit, and the open items in its `TODO.md` (`- [ ]`) and
+`INBOX.md` (list items not ticked). git only reads (`--no-optional-locks`);
+a user name or token in a remote URL is dropped. The pages read the scan
+fresh, so no restart is needed. Clones no project claims are listed at the
+foot of the projects page with **Make a project**.
 
 ## What next? (`/farelo/next`)
 
