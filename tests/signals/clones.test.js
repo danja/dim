@@ -7,7 +7,7 @@ import { parseStatus, parseLastCommit, todoItems, inboxItems } from '../../src/s
 import { scanClones } from '../../src/signals/scanClones.js'
 import { cloneTriples, cloneIri } from '../../src/signals/cloneRdf.js'
 import CloneStore from '../../src/signals/CloneStore.js'
-import { webUrl } from '../../src/common/links/repoUrl.js'
+import { webUrl, repoOwner } from '../../src/common/links/repoUrl.js'
 
 describe('reading git status', () => {
   it('reads the branch line and counts changed files', () => {
@@ -33,6 +33,8 @@ describe('reading git status', () => {
     expect(webUrl('git@github.com:u/dim.git')).toBe('https://github.com/u/dim')
     expect(webUrl('https://u:ghp_secret@github.com/u/dim.git')).toBe('https://github.com/u/dim')
     expect(webUrl('')).toBeNull()
+    expect(repoOwner('https://github.com/Juce-Framework/JUCE')).toBe('juce-framework')
+    expect(repoOwner(null)).toBeNull()
   })
 })
 

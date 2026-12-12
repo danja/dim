@@ -127,5 +127,9 @@ export const ASK_CONFIG = {
 export const PROJECT_CONFIG = {
   reviewEvery: { active: 7, paused: 30, someday: 90 },
   // Repositories whose clone saw no commit for this long count as quiet.
-  quietDays: 14
+  quietDays: 14,
+  // Repository owners that are you (GitHub user or organisation names). A
+  // clone whose remote has another owner is someone else's code (JUCE, …):
+  // listed apart, not offered first as a project. Clones with no remote count as yours.
+  owners: ['danja']
 }

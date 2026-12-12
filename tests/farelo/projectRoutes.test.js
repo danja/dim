@@ -52,7 +52,7 @@ describe('projects pages', () => {
   ]
 
   it('lists projects by status, with clone state, reviews due and unclaimed clones', async () => {
-    const base = await listen(stores({ tasks: tasks(), details, clones: [clone('alpha', { ahead: 3, todo: ['x'] }), clone('juce')] }))
+    const base = await listen(stores({ tasks: tasks(), details, clones: [clone('alpha', { ahead: 3, todo: ['x'] }), clone('valis', { repository: 'https://github.com/danja/valis' }), clone('juce')] }))
     const html = await (await fetch(`${base}/farelo/projects`)).text()
     expect(html).toMatch('<h2>Active (1)</h2>')
     expect(html).toMatch('<h2>Someday (1)</h2>')
@@ -61,11 +61,14 @@ describe('projects pages', () => {
     expect(html).toMatch('3 commits not pushed · 1 in TODO.md')
     expect(html).toMatch('Review 1 project due')
     expect(html).toMatch('Clones with no project')
-    expect(html).toMatch('<h2>juce</h2>')
+    expect(html).toMatch('<h2>valis</h2>')
+    expect(html).toMatch("Other people's code (1)")
+    expect(html.indexOf('<h2>juce</h2>')).toBeGreaterThan(html.indexOf('id="others"'))
     expect(html).not.toMatch('Make a project') // not logged in
     const json = await (await fetch(`${base}/farelo/projects.json`)).json()
     expect(json.due).toEqual(['tb2'])
-    expect(json.unclaimed.map(c => c.name)).toEqual(['juce'])
+    expect(json.unclaimed.map(c => c.name)).toEqual(['valis'])
+    expect(json.others.map(c => c.name)).toEqual(['juce'])
   })
 
   it('reviews one project at a time, and skips', async () => {

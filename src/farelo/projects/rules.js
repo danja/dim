@@ -1,5 +1,5 @@
 import { PROJECT_CONFIG } from '../../../config/preferences.js'
-import { webUrl } from '../../common/links/repoUrl.js'
+import { webUrl, repoOwner } from '../../common/links/repoUrl.js'
 
 /**
  * Projects, pure: their details checked and normalised, when each is due a
@@ -91,6 +91,12 @@ export function cloneFor (details, clones) {
   if (!details) return null
   return clones.find(c => details.clonePath && c.path === details.clonePath) ??
     clones.find(c => details.repository && c.repository === details.repository) ?? null
+}
+
+/** Whether a clone is the user's own: no remote, or a remote owned by one of config.owners. */
+export function isOwnClone (clone, owners) {
+  const owner = repoOwner(clone.repository)
+  return owner == null || owners.some(o => o.toLowerCase() === owner)
 }
 
 /** Clones that no project claims, by path or repository. */

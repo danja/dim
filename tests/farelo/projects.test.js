@@ -6,7 +6,7 @@ import { taskTriples } from '../../src/farelo/rdf.js'
 import ProjectStore from '../../src/farelo/projects/ProjectStore.js'
 import ShapeValidator from '../../src/common/store/ShapeValidator.js'
 
-const CONFIG = { reviewEvery: { active: 7, paused: 30, someday: 90 }, quietDays: 14 }
+const CONFIG = { reviewEvery: { active: 7, paused: 30, someday: 90 }, quietDays: 14, owners: ['U'] }
 const NOW = new Date('2026-12-12T12:00:00Z')
 const P = 'http://purl.org/stuff/dim/task/'
 const task = (id, extra = {}) => ({ id, iri: P + id, title: `Task ${id}`, status: 'todo', priority: 3, position: 1, created: '2026-11-01T00:00:00Z', dependsOn: [], tags: [], ...extra })
@@ -66,13 +66,16 @@ describe('project overview', () => {
   const tasks = [a, b, c, task('td4', { project: a.iri, status: 'done' }), task('te5', { project: a.iri })]
 
   it('groups by status, queues reviews and finds unclaimed clones', () => {
-    const o = projectOverview({ projects, tasks, clones: [clone('dim', { ahead: 2 }), clone('juce')], now: NOW, config: CONFIG })
+    const juce = clone('juce', { repository: 'https://github.com/juce-framework/JUCE' })
+    const local = clone('scratch', { repository: null })
+    const o = projectOverview({ projects, tasks, clones: [clone('dim', { ahead: 2 }), clone('valis'), juce, local], now: NOW, config: CONFIG })
     expect(o.groups.map(([s, list]) => [s, list.map(e => e.project.title)])).toEqual([['active', ['Alpha']], ['paused', ['Beta']], ['done', ['Gamma']]])
     const alpha = o.groups[0][1][0]
     expect(alpha).toMatchObject({ total: 2, done: 1, idleDays: 1, quiet: false, review: { due: false } })
     expect(alpha.clone.ahead).toBe(2)
     expect(o.due.map(e => e.project.title)).toEqual(['Beta'])
-    expect(o.unclaimed.map(c => c.name)).toEqual(['juce'])
+    expect(o.unclaimed.map(c => c.name)).toEqual(['valis', 'scratch'])
+    expect(o.others.map(c => c.name)).toEqual(['juce'])
   })
 
   it('marks an active project quiet after quietDays', () => {

@@ -140,7 +140,10 @@ upstream), the last commit, and the open items in its `TODO.md` (`- [ ]`) and
 `INBOX.md` (list items not ticked). git only reads (`--no-optional-locks`);
 a user name or token in a remote URL is dropped. The pages read the scan
 fresh, so no restart is needed. Clones no project claims are listed at the
-foot of the projects page with **Make a project**.
+foot of the projects page with **Make a project**. Clones whose remote
+belongs to someone else (an owner not in `PROJECT_CONFIG.owners` in
+`config/preferences.js`, e.g. JUCE) go in a closed "Other people's code"
+section below them; clones with no remote count as yours.
 
 ## What next? (`/farelo/next`)
 

@@ -25,9 +25,8 @@ ${flags.length ? `<p class="meta">${esc(flags.join(' · '))}</p>` : ''}
 </li>`
 }
 
-function unclaimedList (clones, session) {
-  if (!clones.length) return ''
-  const item = c => `<li class="card">
+function cloneItem (c, session) {
+  return `<li class="card">
 <h2>${esc(c.name)}</h2>
 <p class="meta">${esc([c.lastCommitAt ? `last commit ${c.lastCommitAt.slice(0, 10)}` : 'no commits', ...cloneFlags(c)].join(' · '))}</p>
 ${session?.user
@@ -37,9 +36,20 @@ ${session?.user
 <button>Make a project</button></form>`
     : ''}
 </li>`
-  return `<h2 id="unclaimed">Clones with no project</h2>
+}
+
+function unclaimedList (clones, others, session) {
+  const mine = clones.length
+    ? `<h2 id="unclaimed">Clones with no project</h2>
 <p class="muted">Found by <code>bin/clones.js</code>. Make one a project to see it here and in reviews.</p>
-<ul class="results">${clones.map(item).join('')}</ul>`
+<ul class="results">${clones.map(c => cloneItem(c, session)).join('')}</ul>`
+    : ''
+  const theirs = others.length
+    ? `<details id="others"><summary>Other people's code (${others.length})</summary>
+<p class="muted">Clones whose repository owner isn't one of yours (<code>PROJECT_CONFIG.owners</code>).</p>
+<ul class="results">${others.map(c => cloneItem(c, session)).join('')}</ul></details>`
+    : ''
+  return mine + theirs
 }
 
 function newProjectForm (session) {
@@ -54,7 +64,7 @@ function newProjectForm (session) {
 }
 
 export function renderProjects ({ overview, scanned, tabs, session }) {
-  const { groups, due, unclaimed } = overview
+  const { groups, due, unclaimed, others } = overview
   const body = `<nav class="crumbs" aria-label="Breadcrumbs"><a href="/farelo/">Tasks</a></nav>
 <h1>Projects</h1>
 <p>${due.length ? `<a href="/farelo/projects/review">Review ${due.length} project${due.length === 1 ? '' : 's'} due</a>` : 'No reviews due.'}${scanned ? ` <span class="meta">· clones scanned ${esc(scanned.slice(0, 16).replace('T', ' '))}</span>` : ''}</p>
@@ -62,7 +72,7 @@ ${newProjectForm(session)}
 ${groups.length
     ? groups.map(([state, entries]) => `<h2>${esc(PROJECT_STATE_LABELS[state])} (${entries.length})</h2><ul class="results">${entries.map(card).join('')}</ul>`).join('\n')
     : '<p class="muted">No projects yet. Mark a task as a project, make one above, or from a clone below.</p>'}
-${unclaimedList(unclaimed, session)}`
+${unclaimedList(unclaimed, others, session)}`
   return page({ title: 'Projects', body, tabs, session })
 }
 

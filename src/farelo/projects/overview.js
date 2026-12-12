@@ -1,5 +1,5 @@
 import { PROJECT_CONFIG } from '../../../config/preferences.js'
-import { cloneFor, lastActivity, reviewStatus, stateOfProject, unclaimedClones, PROJECT_STATES } from './rules.js'
+import { cloneFor, isOwnClone, lastActivity, reviewStatus, stateOfProject, unclaimedClones, PROJECT_STATES } from './rules.js'
 
 /**
  * Everything the projects pages show, assembled once, pure: each project
@@ -29,12 +29,16 @@ export function projectEntry ({ project, details }, { tasks, clones, now = new D
   }
 }
 
-/** → { groups: [[state, entries]], due: entries (oldest review first), unclaimed } */
+/**
+ * → { groups: [[state, entries]], due: entries (oldest review first),
+ *     unclaimed: own clones no project claims, others: other people's }
+ */
 export function projectOverview ({ projects, tasks, clones = [], now = new Date(), config = PROJECT_CONFIG }) {
   const entries = projects.map(p => projectEntry(p, { tasks, clones, now, config }))
   const recent = (a, b) => (b.lastActivity ?? '').localeCompare(a.lastActivity ?? '') || a.project.title.localeCompare(b.project.title)
   const groups = PROJECT_STATES.map(state => [state, entries.filter(e => e.state === state).sort(recent)]).filter(([, list]) => list.length)
   const due = entries.filter(e => e.review.due)
     .sort((a, b) => (a.details.reviewedAt ?? '').localeCompare(b.details.reviewedAt ?? '') || a.project.title.localeCompare(b.project.title))
-  return { groups, due, unclaimed: unclaimedClones(clones, projects.map(p => p.details)) }
+  const free = unclaimedClones(clones, projects.map(p => p.details))
+  return { groups, due, unclaimed: free.filter(c => isOwnClone(c, config.owners)), others: free.filter(c => !isOwnClone(c, config.owners)) }
 }

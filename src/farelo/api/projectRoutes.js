@@ -28,7 +28,7 @@ export function registerProjectRoutes (router, { store, projects, clones = null,
     const { overview, scanned } = await gather()
     if (negotiate(match[1], request.headers.accept) !== 'html') {
       const brief = e => ({ id: e.project.id, title: e.project.title, state: e.state, details: e.details, reviewDue: e.review.due, lastActivity: e.lastActivity, clone: e.clone })
-      return send(response, 200, { projects: overview.groups.flatMap(([, list]) => list.map(brief)), due: overview.due.map(e => e.project.id), unclaimed: overview.unclaimed, scanned })
+      return send(response, 200, { projects: overview.groups.flatMap(([, list]) => list.map(brief)), due: overview.due.map(e => e.project.id), unclaimed: overview.unclaimed, others: overview.others, scanned })
     }
     return sendHtml(response, 200, renderProjects({ overview, scanned, tabs, session }))
   })
