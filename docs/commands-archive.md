@@ -16,8 +16,10 @@ blog's `build.sh`. The dataset is rebuilt from the Markdown at any time, so
 `bin/backup.js` leaves it out.
 
 md-to-sparqlstore inserts without deleting, so a post loaded twice has two
-bodies: DIM shows the longest, the earliest created date and the latest
-modified date. Its `.md-to-sparqlstore-cache.json` skips files it has
+bodies: DIM shows the longest. A post's date is the one its file name starts
+with (`2024-05-30_fuseki-time.md`); the stored dates are the files' times,
+which a fresh clone sets to the day of the clone, so a post with no date in
+its name is listed as undated. Its `.md-to-sparqlstore-cache.json` skips files it has
 already loaded; move it aside to load everything into an empty dataset.
 
 ## Pages

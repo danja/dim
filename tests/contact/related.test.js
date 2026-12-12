@@ -84,6 +84,23 @@ describe('RelatedIndex', () => {
   })
 })
 
+describe('RelatedIndex on a slow embedding server', () => {
+  it('gives a page up after waitMs, and caches the vector when it comes', async () => {
+    const words = wordEmbeddings()
+    let release
+    const gate = new Promise(resolve => { release = resolve })
+    const slow = { calls: 0, async embed (text) { this.calls++; await gate; return words.embed(text) } }
+    const r = await relatedIndex({ embeddings: slow })
+    expect(await r.vectorFor('kettle descaling', { waitMs: 20 })).toBeNull()
+    expect(await r.vectorFor('kettle descaling', { waitMs: 20 })).toBeNull()
+    expect(slow.calls).toBe(1) // one embedding in flight, not one per page view
+    release()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(await r.vectorFor('kettle descaling', { waitMs: 20 })).toHaveLength(DIM)
+    expect(slow.calls).toBe(1)
+  })
+})
+
 describe('RelatedIndex sync between processes', () => {
   it('embeds in batches when it can, and picks up what another process saved', async () => {
     const words = wordEmbeddings()

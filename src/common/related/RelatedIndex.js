@@ -25,6 +25,7 @@ export class RelatedIndex {
     Object.assign(this, { index, bookmarks, embeddings, statePath, minScore })
     this.state = new Map() // iri → { hash, facet, interest }
     this.cache = new Map() // text hash → vector (recent queries)
+    this.pending = new Map() // text hash → embedding in flight
     this.running = null
   }
 
@@ -55,24 +56,37 @@ export class RelatedIndex {
     await fs.promises.writeFile(this.statePath, JSON.stringify({ savedAt: this.savedAt, entries: Object.fromEntries(this.state) }))
   }
 
-  /** A text's vector, or null when there's no text or embeddings are down (retried after 5 min). */
-  async vectorFor (text) {
+  /**
+   * A text's vector, or null when there's no text or embeddings are down
+   * (retried after 5 min). waitMs: give up waiting after this long (a page
+   * shouldn't hang on a model still loading); the embedding carries on and
+   * fills the cache for next time.
+   */
+  async vectorFor (text, { waitMs = null } = {}) {
     const clean = String(text ?? '').trim().slice(0, MAX_TEXT)
     if (!clean) return null
     const key = textHash(clean)
     if (this.cache.has(key)) return this.cache.get(key)
     if (Date.now() < (this.downUntil ?? 0)) return null
-    let vector
+    if (!this.pending.has(key)) this.pending.set(key, this.#embed(key, clean).finally(() => this.pending.delete(key)))
+    const vector = this.pending.get(key)
+    if (waitMs == null) return vector
+    let timer
+    const late = new Promise(resolve => { timer = setTimeout(resolve, waitMs, null) })
+    return Promise.race([vector, late]).finally(() => clearTimeout(timer))
+  }
+
+  async #embed (key, clean) {
     try {
-      vector = await this.embeddings.embed(clean)
+      const vector = await this.embeddings.embed(clean)
+      this.cache.set(key, vector)
+      if (this.cache.size > 500) this.cache.delete(this.cache.keys().next().value)
+      return vector
     } catch (error) {
       logger.warn(`[related] ${error.message}; not trying again for 5 minutes`)
       this.downUntil = Date.now() + 5 * 60000
       return null
     }
-    this.cache.set(key, vector)
-    if (this.cache.size > 500) this.cache.delete(this.cache.keys().next().value)
-    return vector
   }
 
   /** Nearest things to a vector across both indexes, best first. */
@@ -86,14 +100,14 @@ export class RelatedIndex {
   }
 
   /** What is like this resource (by its text). → [{ iri, score }] */
-  async related (iri, text, options = {}) {
-    const vector = await this.vectorFor(text)
+  async related (iri, text, { waitMs, ...options } = {}) {
+    const vector = await this.vectorFor(text, { waitMs })
     return vector ? this.nearest(vector, { ...options, exclude: new Set([iri]) }) : []
   }
 
   /** What a query means, across both indexes (src/common/search/everything.js). → [{ iri, score }] */
-  async search (text, options = {}) {
-    const vector = await this.vectorFor(text)
+  async search (text, { waitMs, ...options } = {}) {
+    const vector = await this.vectorFor(text, { waitMs })
     return vector ? this.nearest(vector, options) : []
   }
 

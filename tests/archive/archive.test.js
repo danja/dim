@@ -29,6 +29,8 @@ describe('blog archive', () => {
     expect(posts.map(p => p.path)).toEqual(['journal/2024-07-01', 'journal/2024-05-30', 'journal/bad'])
     expect(posts[1]).toMatchObject({ created: '2024-05-30T10:00:00.000Z', modified: '2024-06-02T00:00:00.000Z', body: 'Longer text of the same post about Fuseki.', date: '2024-05-30', folder: 'journal' })
     expect(posts[2].date).toBeNull()
+    // The date comes from the file name, not the file's time (a fresh clone's).
+    expect(postsFromRows([row('2024-05-30_fuseki-time', { created: '2026-12-12T09:00:00Z' }), row('adhd', { created: '2026-12-12T09:00:00Z' })], { site: SITE }).map(p => p.date)).toEqual(['2024-05-30', null])
   })
 
   it('uses a query from sparql/queries with the graph filled in', () => {

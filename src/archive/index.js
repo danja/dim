@@ -59,7 +59,8 @@ export function createArchiveFacet ({ blog }) {
     async day ({ from, to }) {
       const a = from.toISOString()
       const b = to.toISOString()
-      return (await blog.posts()).filter(p => p.created && p.created >= a && p.created < b)
+      // Dates only: a post's day is from its file name, with no time of day.
+      return (await blog.posts()).filter(p => p.date && p.date >= a.slice(0, 10) && p.date < b.slice(0, 10))
         .map(p => ({ label: `Wrote “${p.title}” (${blog.label})`, href: postPath(p) }))
     },
 

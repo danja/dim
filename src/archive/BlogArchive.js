@@ -14,6 +14,16 @@ const isoOr = v => (typeof v === 'string' && ISO.test(v) && !Number.isNaN(Date.p
 const SAFE_PATH = /^[A-Za-z0-9._~/-]+$/
 
 /**
+ * When a post was written: the date its file name starts with
+ * (2024-05-30_fuseki-time), else none. The stored created/modified dates are
+ * the files' times, which a fresh clone sets to the day of the clone.
+ */
+export function dateOf (slug) {
+  const m = String(slug ?? '').match(/^(\d{4}-\d{2}-\d{2})/)
+  return m && !Number.isNaN(Date.parse(m[1])) ? m[1] : null
+}
+
+/**
  * Query rows → one post per IRI. md-to-sparqlstore inserts without deleting,
  * so a post loaded twice has two dates and two bodies with no way to tell
  * which belong together: keep the earliest created, the latest modified and
@@ -37,7 +47,7 @@ export function postsFromRows (rows, { site }) {
     // The page path inside DIM: the post's IRI after the site root.
     const rest = p.iri.startsWith(site) ? p.iri.slice(site.length).replace(/^\/+/, '') : null
     if (!rest || !SAFE_PATH.test(rest) || rest.includes('..')) continue
-    out.push({ ...p, path: rest, date: (p.created ?? p.modified)?.slice(0, 10) ?? null })
+    out.push({ ...p, path: rest, date: dateOf(p.slug) })
   }
   return out.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || a.title.localeCompare(b.title))
 }

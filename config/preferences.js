@@ -139,3 +139,10 @@ export const ARCHIVE_CONFIG = {
   // Posts are held in memory this long before the blog's store is read again.
   cacheMinutes: 10
 }
+
+export const RELATED_CONFIG = {
+  // How long a page waits for its text to be embedded for "Related" before
+  // showing without it (the embedding finishes and is cached for next time).
+  // Embedding requests themselves allow far longer, for a model still loading.
+  pageWaitMs: 4000
+}
