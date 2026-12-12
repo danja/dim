@@ -20,7 +20,9 @@ export function renderTabs (tabs, active) {
 export function renderSession (session) {
   if (!session?.writesEnabled) return ''
   if (session.user) {
-    return `<form class="session" method="post" action="/logout"><input type="hidden" name="_csrf" value="${esc(session.csrf ?? '')}"><button class="linkish">log out</button></form>`
+    // Another account than the owner's says whose it is.
+    const who = session.user !== 'owner' ? `${esc(session.user)} · ` : ''
+    return `<form class="session" method="post" action="/logout"><input type="hidden" name="_csrf" value="${esc(session.csrf ?? '')}">${who}<button class="linkish">log out</button></form>`
   }
   return '<a class="session" href="/login">log in</a>'
 }

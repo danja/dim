@@ -100,12 +100,13 @@ export function registerCommonRoutes (router, { registry, services, config, defa
       return send(response, error.status ?? 400, { error: error.message })
     }
     const returnPath = safeReturn(body._return, '/')
-    if (!services.auth.verify(body.token)) {
+    const account = services.auth.verify(body.token)
+    if (!account) {
       await new Promise(resolve => setTimeout(resolve, LOGIN_FAILURE_DELAY_MS))
       return sendHtml(response, services.auth.writesEnabled ? 401 : 403,
         renderLoginPage({ tabs, session, returnPath, privateReads: services.auth.privateReads, error: services.auth.writesEnabled ? 'That is not the write token.' : null }))
     }
-    response.setHeader('Set-Cookie', services.auth.login())
+    response.setHeader('Set-Cookie', services.auth.login(account))
     return redirect(response, 303, returnPath)
   })
 

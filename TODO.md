@@ -58,7 +58,7 @@ http://localhost:4110/mcp` with the write token: docs/mcp.md).
       page where the owner enters the write token), limited to `/mcp`. Security review first
       (docs/security.md): it puts DIM on the internet, behind that login
 - [ ] Claude Desktop, if wanted: `mcp-remote` bridge in its config, same URL and token (local)
-- [ ] Accounts and a minimal ACL, so agents write as themselves (Claude as `claude`, not
+- [x] Accounts and a minimal ACL, so agents write as themselves (Claude as `claude`, not
       `owner`). Sketch: `config.json` `accounts`, each `{ id, label, token: "${DIM_TOKEN_<ID>}",
       role }`, tokens in `.env` like DIM_WRITE_TOKEN (which stays: it is `owner`). Roles:
       `owner` everything; `editor` reads and writes, no deletes, no settings or backups, no
@@ -66,7 +66,9 @@ http://localhost:4110/mcp` with the write token: docs/mcp.md).
       facet list per account. `Auth` maps a token or session to its account; `writeRoute()`
       checks the role; the change log's actor (prov:wasAssociatedWith, already there) becomes
       the account id, shown as "by claude" in history and Lately. `/mcp` takes any account's
-      token. Tests: each role against a read, a write, a delete and an owner-only page
+      token. Tests: each role against a read, a write, a delete and an owner-only page.
+      Done as `DIM_ACCOUNTS=claude:editor` + `DIM_TOKEN_CLAUDE` in .env (no facet lists);
+      owner-only is the calendar and the journal (/day, /week)
 - [ ] Connect the remote server to the system: the live server at https://danny.ayers.com,
       which also serves a few other domains (list them). To settle first: what
       "connected" means here: DIM reaching it (its sites, repos or services indexed, its

@@ -21,6 +21,20 @@ claude mcp add --transport http --scope user dim http://localhost:4110/mcp \
 Any MCP client that speaks HTTP works the same way. Behind a proxy use the
 `DIM_ORIGIN` address.
 
+### An account of its own
+
+Better than the owner's token: give the agent an account (docs/security.md),
+so the change log says it was the agent, and it can't delete anything or see
+the calendar. In `.env`:
+
+```sh
+DIM_ACCOUNTS=claude:editor
+DIM_TOKEN_CLAUDE=<openssl rand -base64 24>
+```
+
+Restart DIM, then connect with `Authorization: Bearer $DIM_TOKEN_CLAUDE`
+instead. A refused write comes back as the tool's error (403, with why).
+
 ## Tools
 
 | Tool | What |
@@ -43,8 +57,8 @@ be added to `src/mcp/catalog.js`: `tests/mcp` fails until it is.
 - Refused: a session cookie (Bearer or Basic only), a browser `Origin` that isn't
   DIM's own, and `/login`, `/logout` and `/mcp` itself as paths.
 - Answers are cut at 60,000 characters.
-- Writes are real and acted as `owner`; the change log can't tell an agent from
-  the person. Hand the token only to agents you'd let edit everything.
+- Writes are real, acted as the token's account. With the owner's token the
+  change log can't tell an agent from the person: give agents an account.
 
 ## dim_context (graph RAG)
 

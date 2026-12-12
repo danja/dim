@@ -1,9 +1,13 @@
 import fs from 'fs'
 import { randomBytes, timingSafeEqual, createHash } from 'crypto'
+import { parseAccounts, writeRefusal } from './access.js'
 
 /**
- * Who may write. DIM is single-user and runs on localhost, so there is one
- * secret: DIM_WRITE_TOKEN from .env. Reads stay open.
+ * Who may write. The owner's secret is DIM_WRITE_TOKEN from .env; other
+ * accounts (agents, a guest) have their own tokens and a role
+ * (DIM_ACCOUNTS, src/common/http/access.js). Reads stay open unless
+ * DIM_PRIVATE. Each request's identity is { user, role, via, csrf }: user is
+ * the account id ("owner", "claude"), and it is the actor in the change log.
  *
  *   - Scripts: `Authorization: Bearer <token>`, or HTTP Basic with the token
  *     as the password (any user name).
@@ -56,12 +60,20 @@ export class Auth {
    * for anything beyond localhost). secureCookie: the session cookie is
    * https-only (set when DIM_ORIGIN is https).
    */
-  constructor ({ token = null, now = () => Date.now(), secureCookie = false, privateReads = false, sessionFile = null } = {}) {
+  constructor ({ token = null, accounts = [], now = () => Date.now(), secureCookie = false, privateReads = false, sessionFile = null } = {}) {
     if (token && token.length < MIN_TOKEN_LENGTH) {
       throw new Error(`DIM_WRITE_TOKEN must be at least ${MIN_TOKEN_LENGTH} characters`)
     }
     if (privateReads && !token) throw new Error('DIM_PRIVATE needs DIM_WRITE_TOKEN: otherwise nobody could log in')
+    if (accounts.length && !token) throw new Error('DIM_ACCOUNTS needs DIM_WRITE_TOKEN: the owner comes first')
+    const tokens = new Set([token])
+    for (const a of accounts) {
+      if (a.token.length < MIN_TOKEN_LENGTH) throw new Error(`${a.id}'s token must be at least ${MIN_TOKEN_LENGTH} characters`)
+      if (tokens.has(a.token)) throw new Error(`${a.id}'s token is already another account's`)
+      tokens.add(a.token)
+    }
     this.token = token || null
+    this.accounts = token ? [{ id: 'owner', role: 'owner', token }, ...accounts] : []
     this.now = now
     this.secureCookie = secureCookie
     this.privateReads = privateReads
@@ -72,6 +84,7 @@ export class Auth {
   static fromEnv (env = process.env, { sessionFile = null } = {}) {
     return new Auth({
       token: env.DIM_WRITE_TOKEN || null,
+      accounts: parseAccounts(env),
       secureCookie: /^https:/i.test(env.DIM_ORIGIN ?? ''),
       privateReads: /^(1|true|yes)$/i.test(env.DIM_PRIVATE ?? ''),
       sessionFile
@@ -107,30 +120,43 @@ export class Auth {
     return Boolean(this.token)
   }
 
-  /** Check a presented token. */
+  /** The account a presented token belongs to, or null. Every token is compared, to keep the time even. */
   verify (candidate) {
-    return this.writesEnabled && safeEqual(String(candidate ?? ''), this.token)
+    let found = null
+    for (const a of this.accounts) if (safeEqual(String(candidate ?? ''), a.token) && !found) found = a
+    return found
+  }
+
+  #account (id) {
+    return this.accounts.find(a => a.id === id) ?? null
+  }
+
+  // A session is tied to its account's token: a changed token ends it.
+  #sessionKey (account) {
+    return digest(`session:${account.id}:${account.token}`).toString('hex').slice(0, 16)
   }
 
   /**
-   * Who is asking. → { user, via, csrf }
+   * Who is asking. → { user, role, via, csrf }
    *   via: 'bearer' | 'basic' | 'session' | null
    */
   identify (request) {
+    const nobody = { user: null, role: null, via: null, csrf: null }
+    const as = (account, via, csrf = null) => account ? { user: account.id, role: account.role, via, csrf } : nobody
     const header = String(request.headers.authorization ?? '')
-    if (header.startsWith('Bearer ')) {
-      return this.verify(header.slice(7).trim()) ? { user: 'owner', via: 'bearer', csrf: null } : { user: null, via: null, csrf: null }
-    }
+    if (header.startsWith('Bearer ')) return as(this.verify(header.slice(7).trim()), 'bearer')
     if (header.startsWith('Basic ')) {
       const decoded = Buffer.from(header.slice(6).trim(), 'base64').toString('utf8')
-      const password = decoded.slice(decoded.indexOf(':') + 1)
-      return this.verify(password) ? { user: 'owner', via: 'basic', csrf: null } : { user: null, via: null, csrf: null }
+      return as(this.verify(decoded.slice(decoded.indexOf(':') + 1)), 'basic')
     }
     const id = parseCookies(request.headers.cookie)[SESSION_COOKIE]
     const key = id ? digest(id).toString('hex') : null
     const session = key ? this.sessions.get(key) : null
-    if (session && session.expires > this.now() && this.writesEnabled) {
-      return { user: 'owner', via: 'session', csrf: session.csrf }
+    // Sessions from before accounts carry no user: they were the owner's.
+    const account = session ? this.#account(session.user ?? 'owner') : null
+    const current = account && (session.user ? session.key === this.#sessionKey(account) : account.role === 'owner')
+    if (session && session.expires > this.now() && current) {
+      return as(account, 'session', session.csrf)
     }
     if (session) {
       this.sessions.delete(key)
@@ -150,6 +176,9 @@ export class Auth {
     }
     const identity = this.identify(request)
     if (!identity.user) return { ok: false, status: 401, error: 'Log in, or send the write token' }
+    const path = new URL(request.url ?? '/', 'http://dim').pathname.replace(/\/$/, '') || '/'
+    const refused = writeRefusal(identity, path)
+    if (refused) return { ok: false, status: 403, error: refused }
     if (identity.via === 'session') {
       const presented = body._csrf ?? request.headers['x-csrf-token']
       if (!safeEqual(String(presented ?? ''), identity.csrf)) {
@@ -159,10 +188,11 @@ export class Auth {
     return { ok: true, identity }
   }
 
-  /** Start a browser session. → Set-Cookie header value. */
-  login () {
+  /** Start a browser session for an account (from verify). → Set-Cookie header value. */
+  login (account = this.accounts[0]) {
+    if (!account) throw new Error('No account to log in')
     const id = randomBytes(32).toString('base64url')
-    this.sessions.set(digest(id).toString('hex'), { csrf: randomBytes(24).toString('base64url'), expires: this.now() + SESSION_TTL_MS })
+    this.sessions.set(digest(id).toString('hex'), { csrf: randomBytes(24).toString('base64url'), expires: this.now() + SESSION_TTL_MS, user: account.id, key: this.#sessionKey(account) })
     this.#save()
     return this.#cookie(id, Math.floor(SESSION_TTL_MS / 1000))
   }

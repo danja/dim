@@ -76,7 +76,7 @@ export function renderHome ({ items, next = null, coming = [], captured, origin,
   const body = `<h1 class="visually-hidden">Squirt</h1>
 ${searchForm}
 ${done}
-${session?.user ? comingUp(coming) : ''}
+${session?.role === 'owner' ? comingUp(coming) : ''}
 ${captureForm({ session })}
 ${session?.user ? '<p id="offline-status" class="meta" role="status"></p>\n<p><button type="button" id="sync-now" hidden>Sync now</button></p>' : ''}
 ${nextCard(next)}

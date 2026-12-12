@@ -31,7 +31,7 @@ export function registerMcpRoutes (router, { services, origin = null, fetchImpl 
     const identity = services.auth.identify(request)
     if (!identity.user || identity.via === 'session') {
       response.setHeader('WWW-Authenticate', 'Bearer')
-      return send(response, 401, { error: 'Send the write token: Authorization: Bearer <DIM_WRITE_TOKEN>' })
+      return send(response, 401, { error: 'Send your token: Authorization: Bearer <DIM_WRITE_TOKEN, or an account token from DIM_ACCOUNTS>' })
     }
     let message
     try {

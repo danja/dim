@@ -15,7 +15,18 @@ and what remains.
   days and survive restarts: `data/sessions.json` (mode 600) holds hashes of
   the session ids, not the ids, and is ignored once `DIM_WRITE_TOKEN`
   changes, so changing the token logs every device out. It isn't backed up.
-- **Writes** always need the owner. A session must also send the form's
+- **Other accounts** (`DIM_ACCOUNTS=claude:editor,guest:reader`, each token
+  in `DIM_TOKEN_<ID>`, `src/common/http/access.js`) log in the same ways,
+  with a role. An `editor` reads and writes but may not delete anything
+  (paths ending `/delete`), change settings (`/news/admin`, the advisor's
+  weights reset), or touch the calendar or the journal (`/day`, `/week`,
+  which names appointments): those are 403. A `reader` only reads, and may
+  ask questions (`/ask`). The account id is the actor in the change log and
+  the wiki history. A session belongs to its account and ends when that
+  account's token changes; an account dropped from `DIM_ACCOUNTS` can't log
+  in. A badly written entry is an error at start, never skipped.
+- **Writes** always need an account (the owner, or an editor within its
+  role). A session must also send the form's
   CSRF token (`_csrf` or `X-CSRF-Token`); the cookie alone never authorises
   a write. Bearer/Basic callers need no CSRF token: a browser can't send
   those headers cross-site without knowing the token.
@@ -23,8 +34,8 @@ and what remains.
   `DIM_PRIVATE=1`. With it, only these are public: `/login`, `/logout`,
   `/health` (status only), `/static/*`, `/ns/*`, and the app manifest,
   service worker and offline page (browsers fetch those without cookies).
-- **MCP** (`POST /mcp`, docs/mcp.md) gives an agent the owner's reach, so it
-  needs the token as Bearer/Basic every time, even when reads are open. A
+- **MCP** (`POST /mcp`, docs/mcp.md) gives an agent its account's reach, so it
+  needs a token as Bearer/Basic every time, even when reads are open. A
   session cookie is refused and so is a browser `Origin` that isn't DIM's own,
   so a web page can't drive it. It calls DIM's own routes over loopback with
   the caller's credentials: no separate permissions to get wrong.

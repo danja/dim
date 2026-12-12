@@ -63,7 +63,10 @@ backup/restore, deadlinks, validate).
   like `<graph:facet/x>` there.
 - **User writes** go through `Repository` (SHACL-validated, change-logged)
   and `writeRoute()` (session + CSRF, or a Bearer token). Reads are public
-  unless `DIM_PRIVATE=1`; writes need `DIM_WRITE_TOKEN`. Machine state
+  unless `DIM_PRIVATE=1`; writes need `DIM_WRITE_TOKEN` (the owner) or an
+  account's token (`DIM_ACCOUNTS`). Roles are decided by path in
+  `src/common/http/access.js`: a new delete, settings or owner-only route
+  must match its patterns. Pass `identity.user` on as the actor. Machine state
   (poll status and the like) may use direct updates, as `news/writes.js`
   does.
 - **Forms:** `formFields(session, returnPath)`. A non-empty `_return`

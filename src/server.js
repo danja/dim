@@ -3,7 +3,9 @@ import logger from 'loglevel'
 import Router from './common/http/Router.js'
 import FacetRegistry from './common/facets/FacetRegistry.js'
 import Auth from './common/http/auth.js'
-import { JSON_HEADERS, send, redirect } from './common/http/respond.js'
+import { JSON_HEADERS, send, sendHtml, redirect, esc } from './common/http/respond.js'
+import { mayRead } from './common/http/access.js'
+import { renderPage } from './common/ui/layout.js'
 import { registerCommonRoutes } from './common/http/commonRoutes.js'
 import { registerMcpRoutes } from './mcp/routes.js'
 
@@ -86,6 +88,11 @@ export function createServer ({ logRequests = false, ...options }) {
     if (services.auth.privateReads && !session.user && !PUBLIC_PATHS.test(path)) {
       if (wantsHtml(request)) return redirect(response, 303, `/login?return=${encodeURIComponent(url.pathname + url.search)}`)
       return send(response, 401, { error: 'Log in, or send the token' })
+    }
+    if (!mayRead(session, path)) {
+      return wantsHtml(request)
+        ? sendHtml(response, 403, renderPage({ title: 'Not yours', tabs, active: null, session, body: `<h1>Not yours</h1>\n<p>This page is the owner's only; you're signed in as ${esc(session.user)}.</p>` }))
+        : send(response, 403, { error: `The owner's only (signed in as ${session.user})` })
     }
     try {
       return await route.handler({ request, response, url, match: route.match, started, session, services, tabs, registry })
