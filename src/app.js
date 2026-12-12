@@ -14,6 +14,7 @@ import OutlineStore from './trestle/OutlineStore.js'
 import TaskStore from './farelo/TaskStore.js'
 import ProjectStore from './farelo/projects/ProjectStore.js'
 import CloneStore from './signals/CloneStore.js'
+import BlogArchive from './archive/BlogArchive.js'
 import WikiStore from './wiki/WikiStore.js'
 import NewsStore from './news/NewsStore.js'
 import FeedInbox from './news/FeedInbox.js'
@@ -30,7 +31,7 @@ import TopicStore from './common/topics/TopicStore.js'
 import HashtagStore from './common/hashtags/HashtagStore.js'
 import AutoEnricher from './gnamgnam/AutoEnricher.js'
 import { createEnricher, SUMMARISER_CHOICES } from './gnamgnam/enrich/registry.js'
-import { ENRICH_CONFIG } from '../config/preferences.js'
+import { ENRICH_CONFIG, ARCHIVE_CONFIG } from '../config/preferences.js'
 
 /**
  * The whole of DIM, assembled: the store client, bookmark search, the write
@@ -68,13 +69,17 @@ export async function buildApp ({ config, projectRoot, env = process.env }) {
   const advisor = new Advisor({ tasks, advice: new AdviceStore({ client, repository, links }), links })
   advisor.relatedIndex = related
   const rolls = new RollLog({ client, registry })
+  // The blog's own dataset, read only (src/archive). Not reachable yet → an
+  // empty archive with the error on its page, not a failed start.
+  const blogConfig = config.get('archive.blog')
+  const archive = new BlogArchive({ client: new SPARQLClient(blogConfig.endpoint), ...blogConfig, cacheMinutes: ARCHIVE_CONFIG.cacheMinutes })
   const blog = { store: posts, title: env.BLOG_TITLE || 'Blog', author: env.BLOG_AUTHOR || 'owner' }
-  const facets = createFacets({ search, autoEnrich, outlines, tasks, rolls, wiki, news: { store: newsStore, poller, inbox }, blog, calendar: events, client, advisor, projects, clones, ask: { providers: askProviders(env) } })
+  const facets = createFacets({ search, autoEnrich, outlines, tasks, rolls, wiki, news: { store: newsStore, poller, inbox }, blog, calendar: events, client, advisor, projects, clones, archive, ask: { providers: askProviders(env) } })
 
   const communities = await CommunityIndex.open(path.join(path.dirname(path.resolve(projectRoot, config.get('index.path'))), 'communities.json'))
   const topics = new TopicStore({ client })
   const hashtags = new HashtagStore({ client })
-  return { client, index, embeddings, search, autoEnrich, related, topics, communities, hashtags, registry, repository, links, stores: { outlines, tasks, projects, clones, wiki, news: newsStore, posts, events, rolls }, inbox, poller, advisor, facets }
+  return { client, index, embeddings, search, autoEnrich, related, topics, communities, hashtags, registry, repository, links, stores: { outlines, tasks, projects, clones, archive, wiki, news: newsStore, posts, events, rolls }, inbox, poller, advisor, facets }
 }
 
 /**

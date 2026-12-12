@@ -133,3 +133,9 @@ export const PROJECT_CONFIG = {
   // listed apart, not offered first as a project. Clones with no remote count as yours.
   owners: ['danja']
 }
+
+// The archive (src/archive): outside writing read from its own dataset.
+export const ARCHIVE_CONFIG = {
+  // Posts are held in memory this long before the blog's store is read again.
+  cacheMinutes: 10
+}

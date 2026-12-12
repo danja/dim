@@ -1,0 +1,16 @@
+# Every post in the blog's own dataset (danny.ayers.name, written by
+# transmissions' md-to-sparqlstore): one row each. That dataset uses
+# <http://schema.org/> (not https) and its own transmissions terms, so the IRIs
+# are written out in full.
+SELECT ?post ?headline ?created ?modified ?slug ?relative ?body
+WHERE {
+  GRAPH ${graph} {
+    ?post a <http://schema.org/Article> ;
+          <http://schema.org/headline> ?headline .
+    OPTIONAL { ?post <http://schema.org/dateCreated> ?created }
+    OPTIONAL { ?post <http://schema.org/dateModified> ?modified }
+    OPTIONAL { ?post <http://purl.org/stuff/transmissions/slug> ?slug }
+    OPTIONAL { ?post <http://purl.org/stuff/transmissions/relative> ?relative }
+    OPTIONAL { ?post <http://schema.org/articleBody> ?body }
+  }
+}

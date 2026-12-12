@@ -1131,7 +1131,7 @@ run (rebuildable, so not hand-edited).
       pages, the projects page and reviews. Not yet on a server timer.
       Clones whose remote owner isn't in `PROJECT_CONFIG.owners` (JUCE)
       are listed apart as other people's code.
-- [ ] **Blog store** (`danny.ayers.name`, built by `transmissions`, which
+- [x] **Blog store** (`danny.ayers.name`, built by `transmissions`, which
       expects a SPARQL store that isn't wired up): point it at DIM's Fuseki,
       its own dataset or a registered `graph:source/blog-…` graph, so the
       blog's posts join search and Related. Found: `build.sh` runs four
@@ -1144,8 +1144,14 @@ run (rebuildable, so not hand-edited).
       blog's triples stay out of DIM's graph rules), endpoints.json pointed
       at 3031 with credentials from the environment, then a DIM facet hook
       reading posts from it.
-- [ ] **Historical sites** (`hyperdata-static`): old website material; decide
-      whether it's a project, an archive to ingest as documents, or both.
+      *Done:* `config/fuseki/assembler-blog.ttl`; the blog's login in its
+      `.env` (transmissions fills `${NAME}` in endpoints.json); an Archive
+      facet (`src/archive`) reads the posts into search, Related, Ask, the
+      day view and link lookups, with `/archive/` pages. Not yet run
+      against the live dataset.
+- [ ] **Historical sites** (`hyperdata-static`): archive material, so a
+      summary per site or section in the Archive (what it was, when, how
+      big), plus any pages with useful information worth indexing whole.
 - [ ] **GitHub** (`GITHUB_TOKEN`, read only): per repo, open issues and pull
       requests (who is waiting on whom, and since when), the CI state of the
       default branch, the last release, the last push.
@@ -1319,4 +1325,5 @@ Newest last. One line per meaningful step: date · phase · what · ref.
 | 2026-12-12 | 13 | Nightly backups, automatic: `bin/backup-nightly.sh` (snapshot → `restore.js latest --check` → restic copy and prune if `~/.config/dim/backup.env` names a repository; each step only if the one before worked), `deploy/dim-backup.{service,timer}` (03:17, `Persistent=true` makes up missed nights), `bin/restore.js --where`; docs/backup.md "Every night, automatically", HUMANS.md. Checked against a stand-in store and restic: skip, copy, store down (stops, exit 1), corrupt backup (check fails); units pass `systemd-analyze verify`, and they and dim.service now point at this machine (/home/danny/github/dim, Node v26.15.0) after the old one died. Not installed. | afeab3c |
 | 2026-12-12 | 15–18 | Planned DIM as a pre-emptive planner: projects first-class (software and real-world, review cadence, waiting-for), signals from clones, GitHub and Claude sessions with a secrets filter, a per-project "Where was I?" card, derived actions and a `/today` page. Decisions from Danny recorded with the phases. | a31fcd5 |
 | 2026-12-12 | 15–16 | Projects page, reviews and project details (kind, status, goal, why, review cadence, repository, clone; `ProjectStore`, `dim:ProjectShape`, `PROJECT_CONFIG`); `bin/clones.js` scans local clones into `graph:source/clones` (branch, changed, unpushed, last commit, TODO/INBOX items), shown on projects and reviews, with Make a project for unclaimed ones. Base CSS: number/url/date/time fields and disclosures now 44px. 467 core tests (29 new); Chromium at 375 and 1280 px, light and dark: axe clean, no sideways scroll, new controls ≥44px. Dry run on ~/github: 6 clones in 0.9 s. Not run against a live store (none on this machine yet). | a31fcd5 |
-| 2026-12-12 | 16 | Clones split by owner: `repoOwner()`, `isOwnClone()`, `PROJECT_CONFIG.owners` (danja); the projects page lists other people's clones in a closed "Other people's code" section, `.json` gives `others`. Planned: the blog's SPARQL store on DIM's Fuseki, hyperdata-static. | see git log |
+| 2026-12-12 | 16 | Clones split by owner: `repoOwner()`, `isOwnClone()`, `PROJECT_CONFIG.owners` (danja); the projects page lists other people's clones in a closed "Other people's code" section, `.json` gives `others`. Planned: the blog's SPARQL store on DIM's Fuseki, hyperdata-static. | 013176c |
+| 2026-12-12 | 16 | Archive facet: danny.ayers.name's posts from their own dataset in DIM's Fuseki (`assembler-blog.ttl`), read only, cached 10 min; `/archive/` by year and a page per post; find, documents, passage, lookup, lookupUrl, aboutDomain, day. Blog repo: endpoints.json at :3031, login from `.env`; transmissions: `${NAME}` in endpoint settings (uncommitted there). Code blocks in Markdown get `tabindex=0` (axe scrollable-region-focusable). 476 core tests; Chromium at 375 and 1280 px, light and dark: axe clean, no sideways scroll. Not run against a live store. | uncommitted |

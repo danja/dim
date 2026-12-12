@@ -37,6 +37,12 @@ const marked = new Marked({
       if (!target) return text
       return `<a href="${esc(target)}"${title ? ` title="${esc(title)}"` : ''}>${text}</a>`
     },
+    // A code block can scroll sideways on a phone; tabindex lets the
+    // keyboard reach it to scroll (axe: scrollable-region-focusable).
+    code ({ text, lang }) {
+      const cls = lang ? ` class="language-${esc(lang.split(/\s/)[0])}"` : ''
+      return `<pre tabindex="0"><code${cls}>${esc(text)}\n</code></pre>\n`
+    },
     image ({ href, text }) {
       const target = safeHref(href)
       return target ? `<a href="${esc(target)}">${esc(text || 'image')}</a>` : esc(text)

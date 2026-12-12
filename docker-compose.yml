@@ -62,6 +62,8 @@ services:
       # silently is not there.
       - fuseki-data:/fuseki-base/databases
       - ./config/fuseki/assembler-tdb2.ttl:/fuseki-base/configuration/dim.ttl:ro
+      # The blog's dataset (danny.ayers.name), written by transmissions.
+      - ./config/fuseki/assembler-blog.ttl:/fuseki-base/configuration/blog.ttl:ro
     healthcheck:
       # wget, not curl: this image has no curl, and a healthcheck that can
       # never pass makes every dependant fail with "dependency failed to

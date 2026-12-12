@@ -5,6 +5,7 @@ import { createWikiFacet } from './wiki/index.js'
 import { createNewsFacet } from './news/index.js'
 import { createBlogFacet } from './blog/index.js'
 import { createCalendarFacet } from './calendar/index.js'
+import { createArchiveFacet } from './archive/index.js'
 import { createAskFacet } from './ask/index.js'
 import { createSquirtFacet } from './squirt/index.js'
 import { stubFacet } from './common/facets/stubFacet.js'
@@ -21,10 +22,11 @@ import { stubFacet } from './common/facets/stubFacet.js'
  * { store, title, author } (likewise). calendar: an EventStore (likewise). client: the SPARQL client, for
  * Squirt's timeline and bookmark capture. advisor: the "What next?" Advisor
  * (shown in Farelo and on Squirt). projects / clones: a ProjectStore and
- * CloneStore for Farelo's projects pages (optional). autoEnrich: fetches, summarises and
+ * CloneStore for Farelo's projects pages (optional). archive: a BlogArchive
+ * (src/archive); without one there's no Archive tab. autoEnrich: fetches, summarises and
  * embeds bookmarks saved in DIM (src/gnamgnam/AutoEnricher.js).
  */
-export function createFacets ({ search, autoEnrich = null, outlines = null, tasks = null, rolls = null, wiki = null, news = null, blog = null, calendar = null, client = null, advisor = null, projects = null, clones = null, ask = {} }) {
+export function createFacets ({ search, autoEnrich = null, outlines = null, tasks = null, rolls = null, wiki = null, news = null, blog = null, calendar = null, client = null, advisor = null, projects = null, clones = null, archive = null, ask = {} }) {
   return [
     createGnamgnamFacet({ search, autoEnrich }),
     outlines
@@ -45,6 +47,7 @@ export function createFacets ({ search, autoEnrich = null, outlines = null, task
     calendar
       ? createCalendarFacet({ store: calendar })
       : stubFacet({ id: 'calendar', label: 'Calendar', phase: 14, description: 'Calendar: appointments to remember, by day.' }),
+    ...(archive ? [createArchiveFacet({ blog: archive })] : []),
     createAskFacet(ask),
     createSquirtFacet({ client, tasks, wiki, outlines, advisor })
   ]

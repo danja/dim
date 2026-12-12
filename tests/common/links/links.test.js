@@ -70,6 +70,11 @@ describe('renderMarkdown', () => {
     expect(html).toMatch('<a href="../b/">post</a>')
     expect(renderMarkdown('[[Missing]]', { titleHref: () => null })).toBe('<p>Missing</p>\n')
   })
+
+  it('makes code blocks reachable by keyboard, and escapes them', () => {
+    expect(renderMarkdown('```sh extra\n<b>x</b>\n```')).toBe('<pre tabindex="0"><code class="language-sh">&lt;b&gt;x&lt;/b&gt;\n</code></pre>\n')
+    expect(renderMarkdown('    indented')).toMatch('<pre tabindex="0"><code>indented')
+  })
 })
 
 describe('FacetRegistry resolution', () => {

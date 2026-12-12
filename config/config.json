@@ -24,6 +24,20 @@
   "index": {
     "path": "data/dim.index"
   },
+  "archive": {
+    "blog": {
+      "label": "danny.ayers.name",
+      "site": "http://danny.ayers.name/",
+      "graph": "http://danny.ayers.name",
+      "endpoint": {
+        "label": "blog",
+        "query": "${SPARQL_URL_BASE}/danny.ayers.name/query",
+        "update": "${SPARQL_URL_BASE}/danny.ayers.name/update",
+        "user": "${SPARQL_USER}",
+        "password": "${SPARQL_PASSWORD}"
+      }
+    }
+  },
   "sources": {
     "workflowy": {
       "file": "data/workflowy.md",

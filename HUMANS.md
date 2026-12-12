@@ -65,6 +65,34 @@ clone you want to track, and give each a status and goal through
 **Review**. Add real-world projects with **New project**. Rerun the scan
 whenever you like (a server timer is planned).
 
+## The blog in DIM's store (danny.ayers.name)
+
+DIM's Fuseki now has a second dataset, `danny.ayers.name`, for the blog
+(`config/fuseki/assembler-blog.ttl`). The blog repo reads its login from
+its own `.env` (made for you, not in git; see its `.env.example`) instead of
+`postcraft/system/endpoints.json`, which now points at port 3031. Once
+Docker works for you:
+
+```sh
+cd ~/github/dim && docker compose up -d fuseki   # recreates it with the new dataset
+curl -s -u admin:"$(grep ^SPARQL_PASSWORD= .env | cut -d= -f2)" http://localhost:3031/\$/datasets | grep -o '"ds.name" *: *"[^"]*"'
+# → "/dim" and "/danny.ayers.name"
+
+cd ~/github/danny.ayers.name
+mv postcraft/.md-to-sparqlstore-cache.json /tmp/   # else it skips every post as "unchanged"
+./build.sh
+```
+
+Then restart DIM (or wait 10 minutes): http://localhost:4110/archive/ lists
+the posts, and search, Related (`node bin/related.js`) and the day view
+include them. The transmissions change that makes the `.env` login work
+(`${NAME}` in endpoints.json) is in `~/github/transmissions`, not yet
+committed there.
+
+The old password in endpoints.json is still in that public repo's history.
+It only guarded a Fuseki on localhost, but if you used it anywhere else,
+change it there.
+
 ## Check and judge (Claude can't do these)
 
 Open items from `TODO.md` that need your eyes, your data or your decision:

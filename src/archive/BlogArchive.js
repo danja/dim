@@ -1,0 +1,83 @@
+import { iri } from '../common/store/SPARQLHelper.js'
+import QueryService from '../common/store/QueryService.js'
+
+/**
+ * The posts of an outside blog, read from its own SPARQL dataset (for
+ * danny.ayers.name: the dataset transmissions' md-to-sparqlstore fills from
+ * the Markdown in that repo). Read only: DIM never writes there. The posts
+ * are held in memory and read again after `cacheMinutes`; a store that can't
+ * be reached gives no posts and an `error`, never a failed page.
+ */
+
+const ISO = /^\d{4}-\d{2}-\d{2}T/
+const isoOr = v => (typeof v === 'string' && ISO.test(v) && !Number.isNaN(Date.parse(v))) ? new Date(v).toISOString() : null
+const SAFE_PATH = /^[A-Za-z0-9._~/-]+$/
+
+/**
+ * Query rows → one post per IRI. md-to-sparqlstore inserts without deleting,
+ * so a post loaded twice has two dates and two bodies with no way to tell
+ * which belong together: keep the earliest created, the latest modified and
+ * the longest body.
+ */
+export function postsFromRows (rows, { site }) {
+  const byIri = new Map()
+  for (const r of rows) {
+    const p = byIri.get(r.post) ?? { iri: r.post, title: r.headline.trim(), created: null, modified: null, slug: null, folder: null, body: '' }
+    const created = isoOr(r.created)
+    const modified = isoOr(r.modified)
+    if (created && (!p.created || created < p.created)) p.created = created
+    if (modified && (!p.modified || modified > p.modified)) p.modified = modified
+    if (r.slug) p.slug = r.slug
+    if (r.relative != null) p.folder = r.relative.replace(/^\/+|\/+$/g, '')
+    if ((r.body ?? '').trim().length > p.body.length) p.body = r.body.trim()
+    byIri.set(r.post, p)
+  }
+  const out = []
+  for (const p of byIri.values()) {
+    // The page path inside DIM: the post's IRI after the site root.
+    const rest = p.iri.startsWith(site) ? p.iri.slice(site.length).replace(/^\/+/, '') : null
+    if (!rest || !SAFE_PATH.test(rest) || rest.includes('..')) continue
+    out.push({ ...p, path: rest, date: (p.created ?? p.modified)?.slice(0, 10) ?? null })
+  }
+  return out.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || a.title.localeCompare(b.title))
+}
+
+export class BlogArchive {
+  /**
+   * client: a SPARQLClient for the blog's dataset. graph: the graph its posts
+   * are in. site: the IRI prefix of its posts (http://danny.ayers.name/).
+   */
+  constructor ({ client, graph, site, label, cacheMinutes, queries = new QueryService(), now = () => Date.now() }) {
+    for (const [k, v] of Object.entries({ client, graph, site, label, cacheMinutes })) {
+      if (v == null || v === '') throw new Error(`BlogArchive needs ${k}`)
+    }
+    Object.assign(this, { client, graph, site, label, cacheMs: cacheMinutes * 60000, queries, now })
+    this.cache = null
+    this.error = null
+  }
+
+  /** → posts, newest first; [] when the store can't be read (see `error`). */
+  async posts () {
+    if (this.cache && this.now() - this.cache.at < this.cacheMs) return this.cache.posts
+    let posts = []
+    try {
+      const rows = await this.client.select(this.queries.get('archive/blog-posts', { graph: iri(this.graph) }))
+      posts = postsFromRows(rows, { site: this.site })
+      this.error = null
+    } catch (error) {
+      this.error = error.message
+    }
+    this.cache = { at: this.now(), posts }
+    return posts
+  }
+
+  async byIri (postIri) {
+    return (await this.posts()).find(p => p.iri === postIri) ?? null
+  }
+
+  async byPath (path) {
+    return (await this.posts()).find(p => p.path === path) ?? null
+  }
+}
+
+export default BlogArchive

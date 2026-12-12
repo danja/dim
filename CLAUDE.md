@@ -33,7 +33,7 @@ backup/restore, deadlinks, validate).
 
 | Path | What |
 |---|---|
-| `src/<facet>/` | gnamgnam (bookmarks), trestle (outliner), farelo (tasks + dice), wiki, news, blog, calendar (appointments), squirt (PWA); advisor ("What next?") |
+| `src/<facet>/` | gnamgnam (bookmarks), trestle (outliner), farelo (tasks + dice), wiki, news, blog, calendar (appointments), archive (outside writing, read only), squirt (PWA); advisor ("What next?") |
 | `src/<facet>/index.js` | `create<Facet>Facet()`: the facet object (contract in `src/common/facets/FacetRegistry.js`) |
 | `src/<facet>/api/` | routes and page renderers (template strings, no framework) |
 | `src/common/` | store, http, ui, links, related, topics, journal, ops (backup), vectors, embeddings |
