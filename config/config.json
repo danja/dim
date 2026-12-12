@@ -25,18 +25,47 @@
     "path": "data/dim.index"
   },
   "archive": {
-    "blog": {
-      "label": "danny.ayers.name",
-      "site": "http://danny.ayers.name/",
-      "graph": "http://danny.ayers.name",
-      "endpoint": {
-        "label": "blog",
-        "query": "${SPARQL_URL_BASE}/danny.ayers.name/query",
-        "update": "${SPARQL_URL_BASE}/danny.ayers.name/update",
-        "user": "${SPARQL_USER}",
-        "password": "${SPARQL_PASSWORD}"
+    "collections": [
+      {
+        "id": "blog",
+        "label": "danny.ayers.name",
+        "site": "http://danny.ayers.name/",
+        "graph": "http://danny.ayers.name",
+        "endpoint": {
+          "label": "blog",
+          "query": "${SPARQL_URL_BASE}/danny.ayers.name/query",
+          "update": "${SPARQL_URL_BASE}/danny.ayers.name/update",
+          "user": "${SPARQL_USER}",
+          "password": "${SPARQL_PASSWORD}"
+        }
+      },
+      {
+        "id": "dannyayers",
+        "label": "dannyayers.com (2003–2010)",
+        "site": "http://dannyayers.com/",
+        "graph": "graph:source/dannyayers",
+        "endpoint": {
+          "label": "local",
+          "query": "${SPARQL_URL_BASE}/${SPARQL_DATASET}/query",
+          "update": "${SPARQL_URL_BASE}/${SPARQL_DATASET}/update",
+          "user": "${SPARQL_USER}",
+          "password": "${SPARQL_PASSWORD}"
+        }
+      },
+      {
+        "id": "hyperdata-blog",
+        "label": "hyperdata.it blog (2023)",
+        "site": "https://hyperdata.it/blog/",
+        "graph": "graph:source/hyperdata-blog",
+        "endpoint": {
+          "label": "local",
+          "query": "${SPARQL_URL_BASE}/${SPARQL_DATASET}/query",
+          "update": "${SPARQL_URL_BASE}/${SPARQL_DATASET}/update",
+          "user": "${SPARQL_USER}",
+          "password": "${SPARQL_PASSWORD}"
+        }
       }
-    }
+    ]
   },
   "sources": {
     "workflowy": {

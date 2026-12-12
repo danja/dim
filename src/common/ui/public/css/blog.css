@@ -23,3 +23,6 @@
 .static-blog main { max-width: var(--measure); margin: 0 auto; padding: 0 var(--gutter) 2rem; }
 .blog-actions button.danger { color: var(--bad); }
 .preview { margin-top: var(--gap); padding: 0 var(--gap); border: 2px dashed var(--border); border-radius: var(--radius); }
+
+/* Archive: a collection's years, as tappable links. */
+.archive-years a, .archive-years strong { display: inline-block; min-height: 44px; min-width: 44px; padding: 0.6rem 0.35rem; box-sizing: border-box; }

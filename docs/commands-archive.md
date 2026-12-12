@@ -1,8 +1,37 @@
 # Archive — Commands and use
 
-Writing that lives outside DIM, read only. For now: the posts of
-danny.ayers.name, read from that blog's own dataset in DIM's Fuseki.
+Writing that lives outside DIM, read only, in collections
+(`config/config.json` → `archive.collections`):
+
+| id | What | Where the posts are |
+|---|---|---|
+| `blog` | danny.ayers.name | that blog's own dataset, built by transmissions |
+| `dannyayers` | dannyayers.com, 2003–2010 (5,530 posts) | `graph:source/dannyayers`, loaded from the old blog's store dump |
+| `hyperdata-blog` | hyperdata.it/blog, 2023 (30 posts) | `graph:source/hyperdata-blog`, loaded from its makesite folder |
+
 Background: `docs/plan-detail.md` (Phase 16, "Blog store").
+
+## Old blogs: bin/archive-load.js
+
+```sh
+node bin/archive-load.js dannyayers --knobot ~/github/hyperdata-static/makesite/content/blog/main_backup-cleaner.zip
+node bin/archive-load.js hyperdata-blog --makesite ~/github/hyperdata-static/makesite/content/blog
+# --dry-run lists the posts without writing
+```
+
+Each run replaces the collection's graph. The collection must be in
+`archive.collections` with `graph: graph:source/<id>`.
+
+- **Knobot dump** (`src/archive/sources/knobot.js`, the old dannyayers.com
+  store): posts are the `rss:item`s at `<site>YYYY/MM/DD/slug`; comments
+  (`…/comment-on-…`, mostly spam) are left out, and a post recorded with and
+  without a trailing slash is kept once. The day comes from the address
+  (many early posts have an empty or 1970 `dc:date`). The HTML becomes
+  Markdown (`src/archive/htmlToMarkdown.js`), and text that was UTF-8 read
+  as Latin-1 (`Ã©` for `é`) is repaired where it decodes cleanly; 14 posts
+  keep some of it. Topics aren't kept.
+- **makesite** (`src/archive/sources/makesite.js`): `YYYY-MM-DD-slug.md`
+  files with `<!-- title: … -->`; published at `<site><slug>/`.
 
 ## Where the posts come from
 
@@ -17,17 +46,17 @@ blog's `build.sh`. The dataset is rebuilt from the Markdown at any time, so
 
 md-to-sparqlstore inserts without deleting, so a post loaded twice has two
 bodies: DIM shows the longest. A post's date is the one its file name starts
-with (`2024-05-30_fuseki-time.md`); the stored dates are the files' times,
-which a fresh clone sets to the day of the clone, so a post with no date in
-its name is listed as undated. Its `.md-to-sparqlstore-cache.json` skips files it has
+with (`2024-05-30_fuseki-time.md`), else its stored created date (which
+transmissions now takes from the file name or git, not the file's time). Its `.md-to-sparqlstore-cache.json` skips files it has
 already loaded; move it aside to load everything into an empty dataset.
 
 ## Pages
 
 | URL | What |
 |---|---|
-| `/archive/` | the posts by year (`.json`: the list without bodies, and any store error) |
-| `/archive/blog/<folder>/<slug>` | one post, with **On the site** and Related (`.json`, `.md`) |
+| `/archive/` | the collections, with counts, years and latest posts (`.json`) |
+| `/archive/<id>/?year=YYYY` | one collection, a year at a time, newest year first (`.json`: that year's posts without bodies) |
+| `/archive/<id>/<path>` | one post, with **Where it was published** and Related (`.json`, `.md`) |
 
 ## Everywhere else
 
@@ -42,9 +71,10 @@ already loaded; move it aside to load everything into an empty dataset.
 
 ## Settings
 
-`config/config.json` → `archive.blog`: the label, the posts' IRI prefix
-(`site`), the graph, and the endpoint (DIM's `SPARQL_URL_BASE`, user and
-password, dataset `danny.ayers.name`). `ARCHIVE_CONFIG.cacheMinutes` in
+`config/config.json` → `archive.collections`: for each, an `id` (its
+pages' path), the label, the posts' IRI prefix (`site`), the graph, and the
+endpoint (DIM's `SPARQL_URL_BASE`, user and password; dataset
+`danny.ayers.name` for the blog, DIM's own for the others). `ARCHIVE_CONFIG.cacheMinutes` in
 `config/preferences.js`: how long the posts are held in memory before the
-store is read again (10). A store that can't be read shows its error on
-`/archive/` and `/health`; nothing else fails.
+store is read again (10). A collection whose store can't be read shows its
+error on `/archive/` and `/health`; nothing else fails.

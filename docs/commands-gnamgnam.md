@@ -37,6 +37,21 @@ bookmark made in DIM (a later `ingest` keeps them), already-saved URLs are
 skipped so it is safe to re-run, and `--dry-run` lists what would be added.
 Restart the server afterwards; `enrich` then adds summaries.
 
+### From an old Delicious export
+
+```sh
+node bin/bookmarks-import.js ~/github/hyperdata-static/stuff/delicious.ttl
+node bin/enrich.js --only-new --summariser extractive --quiet   # fetch each: records its status
+node bin/deadlinks.js                                           # what is dead now
+node bin/deadlinks.js --wayback                                 # and archived copies for those
+```
+
+A `.ttl` file is read as a Delicious export (one triple per line,
+`src/gnamgnam/harvest/DeliciousTurtle.js`; a broken line is skipped): its
+tags are kept, every bookmark is also tagged `delicious`, its note becomes
+the description and its date goes in the context ("Saved on Delicious
+2010-12-15"). An entry whose URL isn't one is reported and skipped.
+
 ## Bookmarks saved in DIM are enriched as they are saved
 
 A bookmark saved inside DIM (Squirt capture or share, News **Save as

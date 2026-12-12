@@ -69,10 +69,9 @@ export async function buildApp ({ config, projectRoot, env = process.env }) {
   const advisor = new Advisor({ tasks, advice: new AdviceStore({ client, repository, links }), links })
   advisor.relatedIndex = related
   const rolls = new RollLog({ client, registry })
-  // The blog's own dataset, read only (src/archive). Not reachable yet → an
-  // empty archive with the error on its page and /health (not counted), not a failed start.
-  const blogConfig = config.get('archive.blog')
-  const archive = new BlogArchive({ client: new SPARQLClient(blogConfig.endpoint), ...blogConfig, cacheMinutes: ARCHIVE_CONFIG.cacheMinutes })
+  // The Archive's collections, read only (src/archive). One not reachable →
+  // empty, with the error on its page and /health (not counted), not a failed start.
+  const archive = config.get('archive.collections').map(c => new BlogArchive({ ...c, client: new SPARQLClient(c.endpoint), cacheMinutes: ARCHIVE_CONFIG.cacheMinutes }))
   const blog = { store: posts, title: env.BLOG_TITLE || 'Blog', author: env.BLOG_AUTHOR || 'owner' }
   const facets = createFacets({ search, autoEnrich, outlines, tasks, rolls, wiki, news: { store: newsStore, poller, inbox }, blog, calendar: events, client, advisor, projects, clones, archive, ask: { providers: askProviders(env) } })
 

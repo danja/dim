@@ -3,65 +3,85 @@ import { postPath, snippet } from './api/pages.js'
 import { tokenise } from '../common/search/LexicalIndex.js'
 
 /**
- * Archive — writing that lives outside DIM, read only: for now the posts of
- * danny.ayers.name, from that blog's own dataset in DIM's Fuseki. They join
- * search (find), Related (documents), Ask (passage), the day view and link
- * lookups, and each has a page here that links to the post on the site.
+ * Archive — writing that lives outside DIM, read only, in collections: the
+ * posts of danny.ayers.name (from that blog's own dataset) and old blogs
+ * loaded into graph:source/* (bin/archive-load.js). They join search
+ * (find), Related (documents), Ask (passage), the day view and link
+ * lookups; each post has a page here that links to where it was published.
  */
 
 const hostOf = s => { try { return new URL(s).host } catch { return null } }
 
-export function createArchiveFacet ({ blog }) {
-  if (!blog) throw new Error('The archive needs a BlogArchive')
+export function createArchiveFacet ({ collections }) {
+  if (!collections?.length) throw new Error('The archive needs at least one collection (a BlogArchive)')
   const entry = p => ({ iri: p.iri, label: p.title, href: postPath(p) })
+  const all = async () => (await Promise.all(collections.map(c => c.posts()))).flat()
+  const byIri = async postIri => {
+    for (const c of collections) {
+      const p = await c.byIri(postIri)
+      if (p) return p
+    }
+    return null
+  }
+  const labelOf = p => collections.find(c => c.id === p.collection)?.label ?? ''
+
   return {
     id: 'archive',
     label: 'Archive',
-    description: `Archive: writing kept outside DIM, read only (${blog.label}).`,
+    description: `Archive: writing kept outside DIM, read only (${collections.map(c => c.label).join(', ')}).`,
 
     routes (router, ctx) {
-      registerRoutes(router, { blog, ...ctx })
+      registerRoutes(router, { collections, ...ctx })
     },
 
-    // The blog's store being unreachable is shown, not counted: a 503 would
-    // have Docker call all of DIM unhealthy for want of an optional dataset.
+    // A collection's store being unreachable is shown, not counted: a 503
+    // would have Docker call all of DIM unhealthy for want of optional data.
     async health () {
-      const posts = await blog.posts()
-      return { status: 'ok', posts: posts.length, ...(blog.error ? { error: blog.error } : {}) }
+      const out = { status: 'ok', posts: 0, collections: {} }
+      for (const c of collections) {
+        const n = (await c.posts()).length
+        out.posts += n
+        out.collections[c.id] = { posts: n, ...(c.error ? { error: c.error } : {}) }
+      }
+      return out
     },
 
     async documents () {
-      return (await blog.posts()).filter(p => p.body).map(p => ({ iri: p.iri, text: `${p.title}\n\n${p.body}` }))
+      return (await all()).filter(p => p.body).map(p => ({ iri: p.iri, text: `${p.title}\n\n${p.body}` }))
     },
 
     async passage (postIri) {
-      const p = await blog.byIri(postIri)
+      const p = await byIri(postIri)
       return p ? { text: `${p.title}\n\n${p.body}` } : null
     },
 
     async lookup (postIri) {
-      const p = await blog.byIri(postIri)
+      const p = await byIri(postIri)
       return p ? { ...entry(p), type: 'post' } : null
     },
 
     /** A post's own URL (http or https, with or without a trailing slash or .html) → its IRI. */
     async lookupUrl (url) {
-      const bare = String(url).replace(/^https:/, 'http:').replace(/(\.html|\/)$/, '')
-      return (await blog.posts()).find(p => p.iri.replace(/\/$/, '') === bare)?.iri ?? null
+      const bare = s => String(s).replace(/^https:/, 'http:').replace(/(\.html|\/)$/, '')
+      const wanted = bare(url)
+      return (await all()).find(p => bare(p.iri) === wanted)?.iri ?? null
     },
 
     async aboutDomain (host) {
-      if (host !== hostOf(blog.site)) return []
-      const n = (await blog.posts()).length
-      return n ? [{ label: `${n} posts in the archive`, href: '/archive/', kind: 'archive' }] : []
+      const out = []
+      for (const c of collections) {
+        if (host !== hostOf(c.site)) continue
+        const n = (await c.posts()).length
+        if (n) out.push({ label: `${n} posts in the archive (${c.label})`, href: `/archive/${c.id}/`, kind: 'archive' })
+      }
+      return out
     },
 
     async day ({ from, to }) {
-      const a = from.toISOString()
-      const b = to.toISOString()
-      // Dates only: a post's day is from its file name, with no time of day.
-      return (await blog.posts()).filter(p => p.date && p.date >= a.slice(0, 10) && p.date < b.slice(0, 10))
-        .map(p => ({ label: `Wrote “${p.title}” (${blog.label})`, href: postPath(p) }))
+      const a = from.toISOString().slice(0, 10)
+      const b = to.toISOString().slice(0, 10)
+      return (await all()).filter(p => p.date && p.date >= a && p.date < b)
+        .map(p => ({ label: `Wrote “${p.title}” (${labelOf(p)})`, href: postPath(p) }))
     },
 
     /** Every query word in the title or text; title matches first, then newest. */
@@ -69,12 +89,15 @@ export function createArchiveFacet ({ blog }) {
       const words = tokenise(q)
       if (!words.length) return []
       const hits = []
-      for (const p of await blog.posts()) {
+      for (const p of await all()) {
         const title = p.title.toLowerCase()
-        if (!words.every(w => title.includes(w) || p.body.toLowerCase().includes(w))) continue
-        hits.push({ p, inTitle: words.every(w => title.includes(w)) })
+        if (!words.every(w => title.includes(w))) {
+          const body = p.body.toLowerCase()
+          if (!words.every(w => title.includes(w) || body.includes(w))) continue
+          hits.push({ p, inTitle: false })
+        } else hits.push({ p, inTitle: true })
       }
-      hits.sort((x, y) => (y.inTitle - x.inTitle))
+      hits.sort((x, y) => (y.inTitle - x.inTitle) || (y.p.date ?? '').localeCompare(x.p.date ?? ''))
       return hits.slice(0, limit).map(({ p }) => ({ ...entry(p), snippet: snippet(p.body, words) }))
     }
   }
