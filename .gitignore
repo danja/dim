@@ -147,6 +147,8 @@ data/*.index
 data/*.index.json
 data/related.state.json
 data/cache/
+# Copies of old sites' sources, for bin/archive-load.js (the originals live elsewhere)
+data/sources/
 data/blog-site/
 data/backups/
 data/sessions.json
