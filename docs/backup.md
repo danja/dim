@@ -4,7 +4,8 @@ The store holds work that exists nowhere else: the wiki, tasks, outlines as
 edited, notes, links, tags, news subscriptions, blog posts and the change
 log. Three layers keep it safe:
 
-1. **A snapshot** on this machine, every night: `bin/backup.js`.
+1. **A snapshot** on this machine, every night: `bin/backup.js`, run by
+   `bin/backup-nightly.sh` from a systemd timer (below).
 2. **A check** of that snapshot, every night: `bin/restore.js latest --check`.
 3. **A copy somewhere else**, encrypted: restic (or rsync).
 
@@ -89,6 +90,43 @@ node bin/restore.js 20260927-031700Z --yes --store-only    # leave the indexes
 node bin/restore.js 20260927-031700Z --yes --with-cache
 ```
 
+## Every night, automatically
+
+`bin/backup-nightly.sh` runs all three layers in turn: the snapshot, its
+check, then the copy off this machine (restic, below; skipped, and the log
+says so, until `~/.config/dim/backup.env` names a repository). Each step
+runs only if the one before worked, so a backup that fails its check is
+never copied. It exits non-zero on any failure.
+
+A systemd timer runs it at about 03:17. If the machine was off then, it
+runs soon after the next start (cron would just skip that night). Edit
+`User`, `WorkingDirectory`, `ExecStart` and the `node` path in
+`deploy/dim-backup.service` first, as for `deploy/dim.service`; the user
+must be in the `docker` group.
+
+```sh
+sudo cp deploy/dim-backup.service deploy/dim-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now dim-backup.timer
+sudo systemctl start dim-backup          # one now, to see it work
+systemctl list-timers dim-backup         # when the next one runs
+journalctl -u dim-backup                 # what each run said
+```
+
+It starts Fuseki if it isn't up. Watch `/health` too: it says when
+backups have stopped.
+
+Without systemd, the same from cron (`crontab -e`; misses nights the
+machine is off):
+
+```
+17 3 * * *  NODE=/path/to/node /path/to/dim/bin/backup-nightly.sh >> /path/to/dim/data/backups/backup.log 2>&1
+```
+
+With the app in Docker instead, run the steps through the container
+(`docker compose run --rm app node bin/backup.js`, the same for the
+check) and point restic at `./backups`.
+
 ## Off this machine: restic
 
 [restic](https://restic.net) encrypts, deduplicates (nightly dumps are
@@ -105,19 +143,13 @@ export RESTIC_PASSWORD_FILE=~/.config/dim/restic-password    # keep this passwor
 restic init
 ```
 
-Nightly, from the host's crontab (`crontab -e`), all three layers:
+Tell the nightly backup where to copy to, in `~/.config/dim/backup.env`
+(not in git; `chmod 600` it):
 
-```
+```sh
 RESTIC_REPOSITORY=sftp:you@otherbox:/srv/restic/dim
 RESTIC_PASSWORD_FILE=/home/you/.config/dim/restic-password
-17 3 * * *  cd /path/to/dim && (node bin/backup.js && node bin/restore.js latest --check && restic backup --tag dim data/backups && restic forget --tag dim --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune) >> data/backups/backup.log 2>&1
 ```
-
-Each step runs only if the one before worked. Look at `backup.log` now and
-then, or at `/health`, which says when backups have stopped.
-
-(With Docker: `docker compose run --rm app node bin/backup.js`, the same
-for the check, and `restic backup backups`.)
 
 Getting it back on a new machine:
 

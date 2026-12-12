@@ -13,7 +13,7 @@
 
 [Unit]
 Description=DIM (Danny's Information Manager)
-Documentation=file:///chalet/github/dim/docs/deployment.md
+Documentation=file:///home/danny/github/dim/docs/deployment.md
 After=network-online.target docker.service
 Wants=network-online.target
 Requires=docker.service
@@ -21,11 +21,11 @@ Requires=docker.service
 [Service]
 Type=simple
 User=danny
-WorkingDirectory=/chalet/github/dim
+WorkingDirectory=/home/danny/github/dim
 # Fuseki and Ollama; --wait returns once their healthchecks pass, so the app
 # does not start against a store that is still loading.
 ExecStartPre=/usr/bin/docker compose up -d --wait fuseki ollama
-ExecStart=/home/danny/.nvm/versions/node/v25.2.1/bin/node bin/serve.js
+ExecStart=/home/danny/.nvm/versions/node/v26.15.0/bin/node bin/serve.js
 Restart=on-failure
 RestartSec=5
 # First start of Fuseki can be slow on a cold disk.

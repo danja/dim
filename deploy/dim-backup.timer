@@ -1,0 +1,14 @@
+# Runs dim-backup.service every night. Persistent: a night missed because
+# the machine was off is made up soon after it next starts.
+# Install with the service (see deploy/dim-backup.service).
+
+[Unit]
+Description=DIM nightly backup
+
+[Timer]
+OnCalendar=*-*-* 03:17
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -11,8 +11,8 @@ import { backupPaths } from '../src/common/ops/backupPaths.js'
  *
  *   node bin/backup.js [--dir data/backups] [--keep 14] [--with-cache]
  *
- * Schedule it with cron, check it with bin/restore.js --check, and copy
- * the backups off this machine (docs/backup.md). Restore with bin/restore.js.
+ * bin/backup-nightly.sh runs it every night with its check and the copy
+ * off this machine (docs/backup.md). Restore with bin/restore.js.
  */
 
 const args = process.argv.slice(2)

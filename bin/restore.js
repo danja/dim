@@ -11,6 +11,7 @@ import { backupPaths } from '../src/common/ops/backupPaths.js'
  * Check or restore a backup made by bin/backup.js.
  *
  *   node bin/restore.js --list
+ *   node bin/restore.js --where     the backup directory (BACKUP_DIR), for scripts
  *   (latest = the newest regular backup, not a pre-restore safety copy)
  *   node bin/restore.js <backup|latest> --check            read it, compare with the store; changes nothing
  *   node bin/restore.js <backup|latest> --graph wiki --yes  put back only these graphs (repeat --graph)
@@ -34,6 +35,11 @@ const age = createdAt => {
 const fail = message => {
   console.error(message)
   process.exit(1)
+}
+
+if (args.includes('--where')) {
+  console.log(paths.root)
+  process.exit(0)
 }
 
 if (args.includes('--list')) {

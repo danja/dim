@@ -30,6 +30,27 @@ DONE - but error reported.
 Stop anything already on :4110 first (a `node bin/serve.js` in a terminal, or
 the `dim-app` container).
 
+## Nightly backups (systemd timer)
+
+No backup has been made on this machine yet. `deploy/dim-backup.timer` runs
+`bin/backup-nightly.sh` every night (docs/backup.md, "Every night,
+automatically"). It needs root, so run it yourself. It is set for this
+machine (`/home/danny/github/dim`, nvm Node v26.15.0); if Node changes
+version, edit the node path in `deploy/dim-backup.service`. Your user must be in the `docker` group
+(`sudo usermod -aG docker $USER`, then log in again).
+
+```sh
+sudo cp deploy/dim-backup.service deploy/dim-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now dim-backup.timer
+sudo systemctl start dim-backup && journalctl -u dim-backup -n 30
+```
+
+Then, for a copy off the machine: set up restic (docs/backup.md, "Off this
+machine") and put `RESTIC_REPOSITORY` and `RESTIC_PASSWORD_FILE` in
+`~/.config/dim/backup.env`. Until then the nightly log says the copy was
+skipped.
+
 ## Check and judge (Claude can't do these)
 
 Open items from `TODO.md` that need your eyes, your data or your decision:

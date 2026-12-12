@@ -1,0 +1,33 @@
+# DIM's nightly backup: snapshot, check, copy off the machine
+# (bin/backup-nightly.sh). Started by dim-backup.timer; install both
+# (docs/backup.md, "Every night, automatically"):
+#   sudo cp deploy/dim-backup.service deploy/dim-backup.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now dim-backup.timer
+#
+# Edit first, as for dim.service: User, WorkingDirectory, ExecStart and the
+# node path (with nvm it holds the Node version). The user needs to be in
+# the `docker` group. Settings come from .env, and the off-machine copy's
+# from ~/.config/dim/backup.env.
+
+[Unit]
+Description=DIM nightly backup
+Documentation=file:///home/danny/github/dim/docs/backup.md
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=danny
+WorkingDirectory=/home/danny/github/dim
+Environment=NODE=/home/danny/.nvm/versions/node/v26.15.0/bin/node
+# The store must be up to be read; usually it already is (dim.service).
+ExecStartPre=/usr/bin/docker compose up -d --wait fuseki
+ExecStart=/home/danny/github/dim/bin/backup-nightly.sh
+TimeoutStartSec=1h
+# Stay out of the way of anything else running.
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+PrivateTmp=true
