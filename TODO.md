@@ -28,16 +28,20 @@ Not added: three "make it easy to remove tasks" tasks, now done by the Archive b
 
 Added 2026-12-12. A priority project: index it more thoroughly than usual.
 
-- [ ] Get a working clone of danja/elfquake ("Exploring the potential for earthquake
+- [x] Get a working clone of danja/elfquake ("Exploring the potential for earthquake
       prediction", ~1.9 GB, default branch `main`, last push 2026-10-07). The copy in
       `~/github/elfquake` is empty: `master` with no commits, so the clone didn't finish.
       `git fetch origin && git checkout main` there, or clone again (check for large files / LFS first).
-- [ ] Make it a Farelo project (priority 1), claimed by the clone (`/farelo/projects`), so the
+- [x] Make it a Farelo project (priority 1), claimed by the clone (`/farelo/projects`), so the
       advisor and Related favour it
-- [ ] Thorough indexing of the repo, beyond the usual clone scan: README and docs as wiki pages
+- [x] Thorough indexing of the repo, beyond the usual clone scan: README and docs as wiki pages
       (or an Archive collection), notebooks and code comments summarised, data sources and papers
       it cites as bookmarks, its TODOs as tasks under the project. Decide what's worth keeping
       before loading (the repo is mostly data, presumably)
+      Done 2026-12-12: partial clone (history, current files only); Archive collection
+      `elfquake` (103: docs, code map, scripts, history); 38 cited sources bookmarked; project
+      with 15 tasks from docs/next-actions.md. Left: link the key docs to the project once the
+      app is rebuilt; data the collectors gathered may be on an old drive (a task)
 - [ ] Earlier material from the expired elfquake.org and elfquake.wordpress.com: look for
       Wayback Machine snapshots (and a WordPress export, if one survives anywhere), and load
       the posts as Archive collections, tagged `elfquake`
