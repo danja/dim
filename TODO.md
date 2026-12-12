@@ -45,3 +45,21 @@ Added 2026-12-12. A priority project: index it more thoroughly than usual.
       so this needs the account's data export (X → Settings → Your account → Download an archive
       of your data; HUMANS.md). Import the tweets' links as bookmarks tagged `twitter` (and
       `elfquake` where relevant), the tweet text as context, then link-check them
+
+## Claude and other machines
+
+Added 2026-12-12. Claude Code on this machine is connected (`claude mcp add --scope user dim
+http://localhost:4110/mcp` with the write token: docs/mcp.md).
+
+- [ ] claude.ai / Claude phone app as a DIM connector. They connect from Anthropic's servers, so
+      DIM's `/mcp` needs a public https address (Tailscale Funnel, or a Cloudflare tunnel like the
+      one in front of semem.tensegrity.it) and OAuth: claude.ai connectors can't send a fixed
+      Bearer token. A small OAuth 2.1 server in DIM (PKCE, dynamic client registration, a consent
+      page where the owner enters the write token), limited to `/mcp`. Security review first
+      (docs/security.md): it puts DIM on the internet, behind that login
+- [ ] Claude Desktop, if wanted: `mcp-remote` bridge in its config, same URL and token (local)
+- [ ] Connect the remote server to the system. To settle first: which server, and what
+      "connected" means here: DIM reaching it (its sites, repos or services indexed, its
+      health on a page), it reaching DIM (tools or agents there using `/mcp`), or both. Likely
+      route either way: put it on the tailnet, so nothing new is public. If it should host the
+      public end of the claude.ai connector, that and the item above are one job
