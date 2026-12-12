@@ -13,7 +13,7 @@ import { parseTurtleFile } from '../src/common/rdf/TurtleReader.js'
 import WikiStore from '../src/wiki/WikiStore.js'
 import { mentionSync } from '../src/wiki/mentionSync.js'
 import { pagesFromDataset, pagesFromMarkdownFiles } from '../src/wiki/importPages.js'
-import { slugForTitle } from '../src/wiki/rdf.js'
+import { savePages } from '../src/wiki/savePages.js'
 
 /**
  * Import wiki pages.
@@ -68,34 +68,14 @@ const links = new LinkStore({ client, repository })
 const store = new WikiStore({ client, repository, links })
 const mentions = mentionSync({ store, links })
 
-const counts = { created: 0, revised: 0, unchanged: 0, failed: 0 }
-const saved = []
-for (const page of pages) {
-  const current = await store.byTitle(page.title)
-  const same = current && current.content === page.content && (!page.tags.length || [...current.tags].sort().join() === [...page.tags].map(t => t.toLowerCase()).sort().join())
-  const status = !current ? 'created' : same ? 'unchanged' : 'revised'
-  if (dryRun || status === 'unchanged') {
-    counts[status]++
-    console.log(`  ${status.padEnd(9)} ${page.title}`)
-    continue
-  }
-  try {
-    saved.push(await store.save({
-      slug: current?.slug ?? slugForTitle(page.title),
-      title: page.title,
-      content: page.content,
-      tags: page.tags.length ? page.tags : undefined,
-      baseRevision: current?.revision ?? 0,
-      created: page.created,
-      actor: 'import'
-    }))
-    counts[status]++
-    console.log(`  ${status.padEnd(9)} ${page.title}`)
-  } catch (error) {
-    counts.failed++
-    console.error(`  failed    ${page.title}: ${error.message}${error.violations ? ` (${error.violations.join('; ')})` : ''}`)
-  }
-}
+const { counts, saved } = await savePages({
+  store,
+  pages,
+  dryRun,
+  log: (status, title, error) => error
+    ? console.error(`  failed    ${title}: ${error.message}${error.violations ? ` (${error.violations.join('; ')})` : ''}`)
+    : console.log(`  ${status.padEnd(9)} ${title}`)
+})
 
 let mentioned = 0
 for (const page of saved) mentioned += (await mentions.sync(page, 'import')).length

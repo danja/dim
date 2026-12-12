@@ -28,6 +28,32 @@ node bin/wiki-import.js --dir ~/notes                         # every *.md file 
   changed: re-running an import is safe, and web edits stay in the history.
 - Restart the server afterwards (pages are cached in memory).
 
+### Joplin
+
+```sh
+node bin/joplin-import.js --dir ~/github/hyperdata-static/webdav/joplin --dry-run
+node bin/joplin-import.js --dir ~/github/hyperdata-static/webdav/joplin
+node bin/enrich.js     # then fetch and summarise the new bookmarks
+```
+
+Reads a Joplin sync folder (one `.md` per item, text then metadata). Rules
+in `src/wiki/joplin.js`:
+
+- A note becomes a page tagged `joplin`, its notebook and its Joplin tags
+  (to-dos also `todo`), created at the note's date, with a footer naming
+  the notebook and dates.
+- A note that is only a link (a URL as the title, or a title and one URL)
+  becomes a bookmark with the same tags instead.
+- Notes with a title and no text are listed on one page, "Joplin: notes
+  with only a title"; "Joplin notes" lists every page by notebook.
+- Joplin's tutorial notebooks ("Welcome!…"), conflict copies and old
+  revisions are left out.
+- Titles that would share a page address (`Mixing` twice, `Rust` and
+  `Rust_`) get their notebook added, then the date if still shared.
+- Links to other notes become `[[Title]]`; attachments weren't in the sync
+  folder, so a link to one keeps its text.
+- Re-running is safe: pages match by title, bookmarks by URL.
+
 ## In the browser
 
 `/wiki/` opens on the eight most recently changed pages (each with its first line), the tags with page counts, and the full A–Z list folded under “All pages”; `?tag=` lists one tag's pages. Reading needs no login;
