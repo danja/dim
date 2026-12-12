@@ -138,3 +138,10 @@ sudo systemctl restart docker
 Then add `COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml` to `.env` and run
 `docker compose up -d llamacpp`. `nvidia-smi` should list `llama-server` once a
 model is loaded.
+
+## The manual on GitHub Pages
+
+`manual/` is published by `.github/workflows/pages.yml` when it changes on main.
+Once: GitHub → danja/dim → Settings → Pages → Source: **GitHub Actions**
+(or `gh api -X POST repos/danja/dim/pages -f build_type=workflow`). Then push,
+or run the **Manual** workflow by hand. It appears at https://danja.github.io/dim/.

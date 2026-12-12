@@ -10,6 +10,8 @@ each link, first-pass determines the target type (github repo, arxiv paper,
 wikipedia article, …), stores it as a `dim:Bookmark` with URL + link text, and
 catalogues it in a SKOS concept scheme (`dim:bookmark-types`).
 
+A short manual: [danja.github.io/dim](https://danja.github.io/dim/) (source in `manual/`).
+
 ## Status
 
 All facets in the plan are built (docs/plan-detail.md): GnamGnam

@@ -1,0 +1,10 @@
+title: DIM
+description: Danny's Information Manager, a short manual
+theme: minima
+markdown: kramdown
+header_pages:
+  - setup.md
+  - tabs.md
+  - finding.md
+  - phone.md
+  - tools.md
