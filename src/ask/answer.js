@@ -7,10 +7,23 @@ import { chat } from '../common/llm/chat.js'
  * (src/common/rag) does the finding; the model only phrases and cites.
  */
 
-const SYSTEM = 'You answer questions from the owner\'s own notes, bookmarks, tasks, wiki pages and posts, given as numbered sources. Use only the sources. Cite them like [1] or [2][3] after the claims they support. If the sources do not contain the answer, say so plainly and mention what they do cover. Be concise.'
+/**
+ * What an answer may draw on. notes: the owner's material only (the
+ * default). mixed: the material first, cited, then the model's own
+ * knowledge, marked as such. general: no retrieval, a plain chat.
+ */
+export const MODES = ['notes', 'mixed', 'general']
+export const modeOf = value => MODES.includes(value) ? value : 'notes'
 
-/** The user message: sources, themes, then the question. */
-export function userMessage (question, retrieval) {
+const SYSTEMS = {
+  notes: 'You answer questions from the owner\'s own notes, bookmarks, tasks, wiki pages and posts, given as numbered sources. Use only the sources. Cite them like [1] or [2][3] after the claims they support. If the sources do not contain the answer, say so plainly and mention what they do cover. Be concise.',
+  mixed: 'You answer questions for the owner, who keeps notes, bookmarks, tasks, wiki pages and posts; the relevant ones are given as numbered sources. Start from the sources and cite them like [1] or [2][3] after the claims they support. Then add what you know yourself where it helps, in its own paragraph beginning "Beyond your notes:", without citations. Never present your own knowledge as coming from the sources. Be concise.',
+  general: 'You are a helpful, knowledgeable assistant. Answer directly and concisely; say so when you are unsure.'
+}
+
+/** The user message: sources, themes, then the question (the question alone in general mode). */
+export function userMessage (question, retrieval, mode = 'notes') {
+  if (mode === 'general') return question
   const sources = retrieval.items.map((item, i) => `[${i + 1}] ${item.label} (${item.facetLabel})\n${item.text}`).join('\n\n')
   const themes = retrieval.communities?.length ? `Themes in the owner's material:\n${retrieval.communities.map(c => `- ${c.summary}`).join('\n')}\n\n` : ''
   return `${sources ? `Sources:\n\n${sources}` : 'No sources were found.'}\n\n${themes}Question: ${question}`
@@ -31,9 +44,10 @@ export function historyMessages (history, { turns = ASK_CONFIG.historyTurns, cha
  * `state` (a Map kept by the caller) carries that between questions.
  * → { text, by: 'name/model' } or { error }
  */
-export async function answer ({ providers = [], state = new Map(), question, retrieval, history = [], fetchFn = fetch, now = () => Date.now() }) {
+export async function answer ({ providers = [], state = new Map(), question, retrieval, history = [], mode = 'notes', fetchFn = fetch, now = () => Date.now() }) {
   if (!providers.length) return { error: 'No model is configured: set OLLAMA_URL or LLAMACPP_URL, or ASK_PROVIDERS with a key (see .env.example).' }
-  const messages = [{ role: 'system', content: SYSTEM }, ...historyMessages(history), { role: 'user', content: userMessage(question, retrieval) }]
+  const m = modeOf(mode)
+  const messages = [{ role: 'system', content: SYSTEMS[m] }, ...historyMessages(history), { role: 'user', content: userMessage(question, retrieval, m) }]
   const tried = []
   const usable = () => providers.filter(p => !state.get(p.name)?.dropped)
   let candidates = usable().filter(p => (state.get(p.name)?.coolUntil ?? 0) <= now())

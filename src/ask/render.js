@@ -18,7 +18,7 @@ function sourceItem (item, i, turn) {
 }
 
 /** One question and what came back. turn: { n, question, retrieval, answer: { text }|{ error }|null, changes, unknown } */
-export function renderTurn ({ n, question, retrieval, answer, by = null, changes = [], unknown = [] }) {
+export function renderTurn ({ n, question, retrieval, answer, by = null, mode = 'notes', changes = [], unknown = [] }) {
   const items = retrieval.items
   const clusters = retrieval.communities ?? []
   const reply = !answer
@@ -26,9 +26,13 @@ export function renderTurn ({ n, question, retrieval, answer, by = null, changes
     : answer.error
       ? `<p class="problem" role="alert">${esc(answer.error)}</p>`
       : `<p class="answer">${answerHtml(answer.text, n, items.length)}</p>`
-  return `<article class="turn" id="turn-${n}">
+  const whose = mode === 'general' ? ' · general knowledge' : mode === 'mixed' ? ' · notes and general knowledge' : ''
+  const head = `<article class="turn" id="turn-${n}">
 <p class="q"><span class="who">You</span>${esc(question)}</p>
-<div class="a"><span class="who">DIM${by ? ` · ${esc(by)}` : ''}</span>${reply}</div>
+<div class="a"><span class="who">DIM${by ? ` · ${esc(by)}` : ''}${whose}</span>${reply}</div>`
+  // A general answer searched nothing: no sources to list.
+  if (mode === 'general') return `${head}\n</article>`
+  return `${head}
 <details class="ctx"${answer ? '' : ' open'}>
 <summary>${items.length} source${items.length === 1 ? '' : 's'}${clusters.length ? `, ${clusters.length} cluster${clusters.length === 1 ? '' : 's'}` : ''}</summary>
 ${retrieval.semanticError ? `<p class="meta">Words only: ${esc(retrieval.semanticError)}</p>` : ''}
@@ -42,7 +46,7 @@ ${items.length ? `<ol class="sources">${items.map((item, i) => sourceItem(item, 
 export function renderAsk ({ turns = [], values = {}, tabs, session, ready, where = [] }) {
   const checked = name => values[name] ? ' checked' : ''
   const body = `<h1>Ask</h1>
-<p class="meta">Questions answered from what DIM holds, by graph retrieval over search, links and topics${ready ? '' : '. No model is configured (OLLAMA_URL or LLAMACPP_URL), so you will get the retrieved sources only'}.${where.length ? ` Answers may come from ${esc(where.join(', '))}: the sources shown below are sent there.` : ''}</p>
+<p class="meta">Questions answered from what DIM holds, by graph retrieval over search, links and topics, or from the model's general knowledge (Answer from)${ready ? '' : '. No model is configured (OLLAMA_URL or LLAMACPP_URL), so you will get the retrieved sources only'}.${where.length ? ` Answers may come from ${esc(where.join(', '))}: the question, and the sources shown below it, are sent there.` : ''}</p>
 <section id="chat" class="chat" aria-live="polite" aria-label="Conversation">
 ${turns.map(renderTurn).join('\n')}
 </section>
@@ -51,6 +55,9 @@ ${turns.map(renderTurn).join('\n')}
 <input type="hidden" name="history" value="">
 <label for="ask-q">Question</label>
 <textarea id="ask-q" name="q" rows="3" required maxlength="2000" autofocus>${esc(values.q ?? '')}</textarea>
+<fieldset class="ask-mode"><legend>Answer from</legend>
+${[['notes', 'My notes only'], ['mixed', 'My notes, then general knowledge'], ['general', 'General knowledge (no search)']].map(([v, label]) => `<label class="check"><input type="radio" name="mode" value="${v}"${(values.mode ?? 'notes') === v ? ' checked' : ''}> ${label}</label>`).join('\n')}
+</fieldset>
 <details class="ask-settings"><summary>Settings</summary>
 <label class="check"><input type="checkbox" name="similar" value="1"${checked('similar')}> Follow similar items (embedding neighbours)</label>
 <label class="check"><input type="checkbox" name="communities" value="1"${checked('communities')}> Use cluster summaries</label>

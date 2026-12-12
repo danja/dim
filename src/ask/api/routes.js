@@ -3,7 +3,7 @@ import { wantsJson, readBody } from '../../common/http/body.js'
 import { retrieve } from '../../common/rag/retrieve.js'
 import { tune, parseTune, changes } from '../../common/rag/options.js'
 import { ASK_CONFIG, RAG_CONFIG } from '../../../config/preferences.js'
-import { answer } from '../answer.js'
+import { answer, modeOf } from '../answer.js'
 import { renderAsk, renderTurn } from '../render.js'
 
 /**
@@ -24,6 +24,8 @@ function history (raw) {
 }
 
 const BASE = { ...RAG_CONFIG, ...ASK_CONFIG.retrieval }
+// A general question searches nothing.
+const NOTHING = { query: '', items: [], edges: [], communities: [], semanticError: null }
 
 export function registerRoutes (router, { services, registry, tabs, providers }) {
   const ready = providers.length > 0
@@ -54,13 +56,17 @@ export function registerRoutes (router, { services, registry, tabs, providers })
     for (const name of ['similar', 'communities']) if (asArray(body[name]).length) pairs.push([name, '1'])
     const config = tune(pairs, BASE)
     const contextOnly = Boolean(asArray(body.contextOnly).length)
+    // Retrieval only means the owner's material: it overrides "general".
+    const mode = contextOnly && modeOf(body.mode) === 'general' ? 'notes' : modeOf(body.mode)
 
-    const retrieval = await retrieve(question, { registry, related: services.related, links: services.links, topics: services.topics, hashtags: services.hashtags, communities: services.communities, config })
-    const reply = contextOnly ? null : await answer({ providers, state, question, retrieval, history: history(body.history) })
-    const turn = { n: Math.max(1, Math.min(999, Number(body.turn) || 1)), question, retrieval, answer: reply, by: reply?.by ?? null, changes: changes(config, BASE), unknown }
+    const retrieval = mode === 'general'
+      ? NOTHING
+      : await retrieve(question, { registry, related: services.related, links: services.links, topics: services.topics, hashtags: services.hashtags, communities: services.communities, config })
+    const reply = contextOnly ? null : await answer({ providers, state, question, retrieval, mode, history: history(body.history) })
+    const turn = { n: Math.max(1, Math.min(999, Number(body.turn) || 1)), question, retrieval, answer: reply, by: reply?.by ?? null, mode, changes: changes(config, BASE), unknown }
 
-    if (json) return send(response, 200, { html: renderTurn(turn), answer: reply?.text ?? null, error: reply?.error ?? null })
-    const values = { q: '', tune: body.tune ?? '', similar: config.similarity.enabled, communities: config.communities.enabled, contextOnly }
+    if (json) return send(response, 200, { html: renderTurn(turn), answer: reply?.text ?? null, error: reply?.error ?? null, mode })
+    const values = { q: '', mode, tune: body.tune ?? '', similar: config.similarity.enabled, communities: config.communities.enabled, contextOnly }
     return sendHtml(response, 200, renderAsk({ turns: [turn], values, tabs, session, ready, where }))
   })
 }
