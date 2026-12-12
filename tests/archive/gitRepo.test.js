@@ -75,3 +75,22 @@ describe('a post whose path ends in .md', () => {
     } finally { server.close() }
   })
 })
+
+describe('a Postcraft site', async () => {
+  const { postcraftIri } = await import('../../src/archive/sources/postcraft.js')
+  const { fromMarkdownFiles } = await import('../../src/archive/sources/gitDocs.js')
+  const site = 'https://elfquake.org/'
+  const published = new Set(['sandquake'])
+  const iriOf = p => postcraftIri(p, { site, published })
+
+  it('keeps a built page\'s published address, else its source path', () => {
+    expect(iriOf('articles/sandquake.md')).toBe('https://elfquake.org/home/entries/sandquake.html')
+    expect(iriOf('todo/next-steps.md')).toBe('https://elfquake.org/todo/next-steps')
+  })
+
+  it('addresses pages and their links the same way', () => {
+    const [post] = fromMarkdownFiles([{ path: 'todo/next-steps.md', text: '# Next\n\nSee [the model](../articles/sandquake.md).' }], { site, iriOf })
+    expect(post.iri).toBe('https://elfquake.org/todo/next-steps')
+    expect(post.body).toBe('See [the model](https://elfquake.org/home/entries/sandquake.html).')
+  })
+})

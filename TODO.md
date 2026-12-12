@@ -43,6 +43,7 @@ Added 2026-12-12. A priority project: index it more thoroughly than usual.
       with 15 tasks from docs/next-actions.md. Left: link the key docs to the project once the
       app is rebuilt; data the collectors gathered may be on an old drive (a task)
 - [ ] Earlier material from the expired elfquake.org and elfquake.wordpress.com: look for
+      (elfquake.org: done 2026-12-12 from the server's 2024 checkout, Archive `elfquake-org`)
       (2026-12-12: elfquake.org has one capture, the 2024 front page. The blog has ~30 posts
       2016–2023 in the Wayback Machine; `archive-load.js elfquake-blog --wayback
       elfquake.wordpress.com` is ready, but the Wayback Machine was rate-limiting this machine
@@ -89,7 +90,8 @@ http://localhost:4110/mcp` with the write token: docs/mcp.md).
 - [ ] Connect the remote server to the system: one Ubuntu host (Linode, 139.162.251.111,
       nginx) serving hyperdata.it, strandz.it, danny.ayers.name and plugin-universe.com
       (checked 2026-12-12: all four answer over https); danny.ayers.name is the main
-      live site. To settle first: what
+      live site. SSH works (`ssh linode`); the plan, and the Tailscale steps, are in
+      docs/remote-server.md. To settle first: what
       "connected" means here: DIM reaching it (its sites, repos or services indexed, its
       health on a page), it reaching DIM (tools or agents there using `/mcp`), or both. Likely
       route either way: put it on the tailnet, so nothing new is public. If it should host the

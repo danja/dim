@@ -66,6 +66,22 @@ Each run replaces the collection's graph. The collection must be in
   ```sh
   node bin/archive-load.js elfquake-blog --wayback elfquake.wordpress.com
   ```
+- **A Postcraft site's source** (`--postcraft <folder>`;
+  `src/archive/sources/postcraft.js`): the Markdown under `articles/`,
+  `entries/` and `todo/` (`layouts/` and `public/` are the theme and the
+  build). A page Postcraft built keeps its published address
+  (`<site>home/entries/<name>.html`, when `public/home/entries/` has it);
+  the rest get `<site><path>`. Dated as git docs are, when the folder is in
+  git.
+
+  ```sh
+  node bin/archive-load.js elfquake-org --postcraft ~/github/elfquake-2024/elfquake.org
+  ```
+
+  elfquake.org's source came from the 2024 elfquake checkout on the server
+  (`~/github/elfquake-2024`, from a bundle: 36 commits, 2024-08-03 to
+  2024-09-19, no longer on GitHub; it has no remote, so nothing pushes it
+  over the current repo).
 
 ## Where the posts come from
 
