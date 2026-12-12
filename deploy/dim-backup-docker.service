@@ -1,0 +1,33 @@
+# DIM's nightly backup when the app runs in Docker (docker compose up app):
+# bin/backup-nightly.sh with DIM_DOCKER=1, so the snapshot and its check
+# run in a throwaway app container and include the indexes in the app-data
+# volume. Started by dim-backup.timer; install it under the timer's name:
+#   sudo chown 1001:1001 backups        # the container's user (APP_UID) writes there
+#   sudo cp deploy/dim-backup-docker.service /etc/systemd/system/dim-backup.service
+#   sudo cp deploy/dim-backup.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now dim-backup.timer
+#   sudo systemctl start dim-backup     # one now, to see it work
+#
+# Runs as root because it drives Docker; a user in the `docker` group would
+# do as well (User=). Edit WorkingDirectory for another checkout. The
+# off-machine copy reads DIM_BACKUP_ENV (restic settings, not in git).
+
+[Unit]
+Description=DIM nightly backup (app in Docker)
+Documentation=file:///home/danny/github/dim/docs/backup.md
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/danny/github/dim
+Environment=DIM_DOCKER=1
+Environment=DIM_BACKUP_ENV=/home/danny/.config/dim/backup.env
+ExecStartPre=/usr/bin/docker compose up -d --wait fuseki
+ExecStart=/home/danny/github/dim/bin/backup-nightly.sh
+TimeoutStartSec=1h
+Nice=10
+IOSchedulingClass=idle
+PrivateTmp=true

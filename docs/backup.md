@@ -123,9 +123,24 @@ machine is off):
 17 3 * * *  NODE=/path/to/node /path/to/dim/bin/backup-nightly.sh >> /path/to/dim/data/backups/backup.log 2>&1
 ```
 
-With the app in Docker instead, run the steps through the container
-(`docker compose run --rm app node bin/backup.js`, the same for the
-check) and point restic at `./backups`.
+With the app in Docker instead (its indexes are in the `app-data` volume,
+not `./data`), use `deploy/dim-backup-docker.service`: the same script with
+`DIM_DOCKER=1`, so the snapshot and the check run in a throwaway app
+container (`docker compose run --rm app …`) and the backups land in
+`./backups` on the host (`BACKUP_HOST_DIR`), which restic then copies. The
+container's user (uid 1001, `APP_UID`) must be able to write there. The
+unit runs as root, as only root can use Docker unless your user is in the
+`docker` group.
+
+```sh
+sudo chown 1001:1001 backups
+sudo cp deploy/dim-backup-docker.service /etc/systemd/system/dim-backup.service
+sudo cp deploy/dim-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now dim-backup.timer
+sudo systemctl start dim-backup
+journalctl -u dim-backup
+```
 
 ## Off this machine: restic
 

@@ -32,15 +32,16 @@ the `dim-app` container).
 
 ## Nightly backups (systemd timer)
 
-No backup has been made on this machine yet. `deploy/dim-backup.timer` runs
-`bin/backup-nightly.sh` every night (docs/backup.md, "Every night,
-automatically"). It needs root, so run it yourself. It is set for this
-machine (`/home/danny/github/dim`, nvm Node v26.15.0); if Node changes
-version, edit the node path in `deploy/dim-backup.service`. Your user must be in the `docker` group
-(`sudo usermod -aG docker $USER`, then log in again).
+No backup has been made on this machine yet. DIM runs in Docker here, so
+use the Docker unit: it runs `bin/backup-nightly.sh` every night with
+`DIM_DOCKER=1`, each step in a throwaway app container, so the indexes in
+the app-data volume are included (docs/backup.md, "Every night,
+automatically"). It runs as root, so install it yourself:
 
 ```sh
-sudo cp deploy/dim-backup.service deploy/dim-backup.timer /etc/systemd/system/
+sudo chown 1001:1001 backups        # the container's user writes the backups
+sudo cp deploy/dim-backup-docker.service /etc/systemd/system/dim-backup.service
+sudo cp deploy/dim-backup.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now dim-backup.timer
 sudo systemctl start dim-backup && journalctl -u dim-backup -n 30

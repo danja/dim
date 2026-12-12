@@ -16,6 +16,10 @@
 #   RESTIC_PASSWORD_FILE=/home/you/.config/dim/restic-password
 # Without RESTIC_REPOSITORY that step is skipped, and the log says so.
 # NODE: the node binary, when it isn't on PATH (systemd, nvm).
+# DIM_DOCKER=1: the app runs in Docker (its indexes are in the app-data
+# volume, not ./data), so each step runs in a throwaway app container
+# (docker compose run), and the backups are on the host in
+# BACKUP_HOST_DIR (default ./backups), as docker-compose.yml mounts them.
 
 set -eu
 cd "$(dirname "$0")/.."
@@ -27,17 +31,26 @@ if [ -f "$SETTINGS" ]; then
   set +a
 fi
 NODE="${NODE:-node}"
+if [ -n "${DIM_DOCKER:-}" ]; then
+  dim () { docker compose run --rm -T app node "$@"; }
+else
+  dim () { "$NODE" "$@"; }
+fi
 
 echo "== snapshot"
-"$NODE" bin/backup.js
+dim bin/backup.js
 echo "== check"
-"$NODE" bin/restore.js latest --check
+dim bin/restore.js latest --check
 
 if [ -z "${RESTIC_REPOSITORY:-}" ]; then
   echo "== off-machine copy: skipped, no RESTIC_REPOSITORY in $SETTINGS"
   exit 0
 fi
-BACKUPS="$("$NODE" bin/restore.js --where)"
+if [ -n "${DIM_DOCKER:-}" ]; then
+  BACKUPS="$(realpath "${BACKUP_HOST_DIR:-./backups}")"
+else
+  BACKUPS="$("$NODE" bin/restore.js --where)"
+fi
 echo "== off-machine copy: $BACKUPS → $RESTIC_REPOSITORY"
 restic backup --tag dim "$BACKUPS"
 restic forget --tag dim --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune
