@@ -67,6 +67,8 @@ if (!wayback) {
     }
     console.log(`\n${selected.length} ${wanted}${selected.length < listed.length ? ` (of ${listed.length})` : ''}.`)
   }
+  // A pipe takes 64 KiB at once: exiting straight away would cut the rest off.
+  await new Promise(resolve => process.stdout.write('', resolve))
   process.exit(0)
 }
 
