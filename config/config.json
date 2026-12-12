@@ -79,6 +79,19 @@
         }
       },
       {
+        "id": "elfquake-org",
+        "label": "elfquake.org (2023–2024, the site's source)",
+        "site": "https://elfquake.org/",
+        "graph": "graph:source/elfquake-org",
+        "endpoint": {
+          "label": "local",
+          "query": "${SPARQL_URL_BASE}/${SPARQL_DATASET}/query",
+          "update": "${SPARQL_URL_BASE}/${SPARQL_DATASET}/update",
+          "user": "${SPARQL_USER}",
+          "password": "${SPARQL_PASSWORD}"
+        }
+      },
+      {
         "id": "hyperdata-blog",
         "label": "hyperdata.it blog (2023)",
         "site": "https://hyperdata.it/blog/",

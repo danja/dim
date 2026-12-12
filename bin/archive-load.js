@@ -12,6 +12,7 @@ import { readRepoDocs } from '../src/archive/sources/gitDocs.js'
 import { readRepoMap } from '../src/archive/sources/gitRepoMap.js'
 import { waybackPages } from '../src/archive/sources/wayback.js'
 import { fromWordpressPages } from '../src/archive/sources/wordpress.js'
+import { readPostcraftSite } from '../src/archive/sources/postcraft.js'
 
 /**
  * Load an old blog into the Archive (graph:source/<collection>), replacing
@@ -24,6 +25,8 @@ import { fromWordpressPages } from '../src/archive/sources/wordpress.js'
  *     a repository: its Markdown docs, a map of its Python package, its scripts and its commit history
  *   node bin/archive-load.js elfquake-blog --wayback elfquake.wordpress.com
  *     a lost WordPress blog from the Wayback Machine (pages kept in data/cache/wayback/<host>/)
+ *   node bin/archive-load.js elfquake-org --postcraft ~/github/elfquake-2024/elfquake.org
+ *     a Postcraft site's source folder (articles/, entries/, todo/)
  *   add --dry-run to list the posts without writing
  *
  * docs/commands-archive.md. Restart the server afterwards, or wait for the
@@ -37,9 +40,10 @@ const knobot = option('--knobot')
 const makesite = option('--makesite')
 const gitRepo = option('--git-repo')
 const wayback = option('--wayback')
+const postcraft = option('--postcraft')
 const dryRun = args.includes('--dry-run')
-if (!id || id.startsWith('--') || [knobot, makesite, gitRepo, wayback].filter(Boolean).length !== 1) {
-  console.error('Usage: node bin/archive-load.js <collection> (--knobot <dump.zip|dump.n3> | --makesite <content/blog folder> | --git-repo <clone> | --wayback <host>) [--dry-run]')
+if (!id || id.startsWith('--') || [knobot, makesite, gitRepo, wayback, postcraft].filter(Boolean).length !== 1) {
+  console.error('Usage: node bin/archive-load.js <collection> (--knobot <dump.zip|dump.n3> | --makesite <content/blog folder> | --git-repo <clone> | --wayback <host> | --postcraft <site folder>) [--dry-run]')
   process.exit(2)
 }
 const home = p => path.resolve(p.replace(/^~(?=\/|$)/, os.homedir()))
@@ -68,6 +72,9 @@ if (knobot) {
     ...readRepoDocs(source, { ...opts, include: (option('--docs') ?? 'README.md,docs').split(',') }),
     ...readRepoMap(source, { ...opts, name: collection.label, pkg: option('--package'), scripts: option('--scripts') })
   ]
+} else if (postcraft) {
+  source = home(postcraft)
+  posts = readPostcraftSite(source, { site: collection.site })
 } else if (wayback) {
   const cacheDir = path.join(Config.projectRoot, 'data/cache/wayback', wayback.replace(/[^a-z0-9.-]/gi, '_'))
   source = `https://web.archive.org/web/*/${wayback}/*`

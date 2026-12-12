@@ -16,14 +16,19 @@ import { execFileSync } from 'child_process'
 
 const DATED = /^(\d{4}-\d{2}-\d{2})[-_]/
 
-/** A relative link in a file → the forge URL; absolute links and anchors are left alone. */
-export function absoluteLink (href, fromPath, { site, branch }) {
+const forgeIri = ({ site, branch }) => p => `${site}blob/${branch}/${p}`
+
+/**
+ * A relative link in a file → the target's address (iriOf its path; by
+ * default the forge URL); absolute links and anchors are left alone.
+ */
+export function absoluteLink (href, fromPath, { site, branch, iriOf = forgeIri({ site, branch }) }) {
   if (/^([a-z][a-z0-9+.-]*:|#|\/\/)/i.test(href)) return href
   const [target, anchor] = href.split('#')
   if (!target) return href
   const resolved = target.startsWith('/') ? target.slice(1) : path.posix.normalize(path.posix.join(path.posix.dirname(fromPath), target))
   if (resolved.startsWith('..')) return href
-  return `${site}blob/${branch}/${resolved}${anchor ? `#${anchor}` : ''}`
+  return `${iriOf(resolved)}${anchor ? `#${anchor}` : ''}`
 }
 
 function rewriteLinks (text, fromPath, opts) {
@@ -31,7 +36,8 @@ function rewriteLinks (text, fromPath, opts) {
   return text.replace(/(!?\[[^\]]*\]\()\s*<?([^)\s>]+)>?((?:\s+"[^"]*")?\))/g, (all, open, href, close) => `${open}${absoluteLink(href, fromPath, opts)}${close}`)
 }
 
-export function fromMarkdownFiles (files, { site, branch = 'main' }) {
+/** iriOf(path) → a file's address; by default its page on the forge. */
+export function fromMarkdownFiles (files, { site, branch = 'main', iriOf = forgeIri({ site, branch }) }) {
   const out = []
   for (const f of files) {
     let text = String(f.text ?? '').replace(/\r\n/g, '\n').trim()
@@ -46,11 +52,11 @@ export function fromMarkdownFiles (files, { site, branch = 'main' }) {
     if (h1) text = text.slice(h1[0].length).trim()
     const named = frontDate ?? path.posix.basename(f.path).match(DATED)?.[1]
     out.push({
-      iri: `${site}blob/${branch}/${f.path}`,
+      iri: iriOf(f.path),
       title,
       created: named ? `${named}T00:00:00.000Z` : f.created ?? null,
       modified: f.modified ?? null,
-      body: rewriteLinks(text, f.path, { site, branch }) || '(empty)'
+      body: rewriteLinks(text, f.path, { site, branch, iriOf }) || '(empty)'
     })
   }
   return out.sort((a, b) => (b.created ?? '').localeCompare(a.created ?? ''))
