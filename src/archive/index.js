@@ -23,9 +23,11 @@ export function createArchiveFacet ({ blog }) {
       registerRoutes(router, { blog, ...ctx })
     },
 
+    // The blog's store being unreachable is shown, not counted: a 503 would
+    // have Docker call all of DIM unhealthy for want of an optional dataset.
     async health () {
       const posts = await blog.posts()
-      return blog.error ? { status: 'degraded', error: blog.error } : { status: 'ok', posts: posts.length }
+      return { status: 'ok', posts: posts.length, ...(blog.error ? { error: blog.error } : {}) }
     },
 
     async documents () {

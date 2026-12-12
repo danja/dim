@@ -46,6 +46,7 @@ describe('blog archive', () => {
     const down = archive([], { fail: 'HTTP 404' }).blog
     expect(await down.posts()).toEqual([])
     expect(down.error).toBe('HTTP 404')
+    expect(await createArchiveFacet({ blog: down }).health()).toEqual({ status: 'ok', posts: 0, error: 'HTTP 404' })
   })
 })
 

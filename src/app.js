@@ -70,7 +70,7 @@ export async function buildApp ({ config, projectRoot, env = process.env }) {
   advisor.relatedIndex = related
   const rolls = new RollLog({ client, registry })
   // The blog's own dataset, read only (src/archive). Not reachable yet → an
-  // empty archive with the error on its page, not a failed start.
+  // empty archive with the error on its page and /health (not counted), not a failed start.
   const blogConfig = config.get('archive.blog')
   const archive = new BlogArchive({ client: new SPARQLClient(blogConfig.endpoint), ...blogConfig, cacheMinutes: ARCHIVE_CONFIG.cacheMinutes })
   const blog = { store: posts, title: env.BLOG_TITLE || 'Blog', author: env.BLOG_AUTHOR || 'owner' }
