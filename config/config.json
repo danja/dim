@@ -66,6 +66,32 @@
         }
       },
       {
+        "id": "downspout",
+        "label": "downspout (VST3 plugins, repository)",
+        "site": "https://github.com/danja/downspout/",
+        "graph": "graph:source/downspout",
+        "endpoint": {
+          "label": "local",
+          "query": "${SPARQL_URL_BASE}/${SPARQL_DATASET}/query",
+          "update": "${SPARQL_URL_BASE}/${SPARQL_DATASET}/update",
+          "user": "${SPARQL_USER}",
+          "password": "${SPARQL_PASSWORD}"
+        }
+      },
+      {
+        "id": "repos",
+        "label": "Other repositories (docs and history)",
+        "site": "https://github.com/danja/",
+        "graph": "graph:source/repos",
+        "endpoint": {
+          "label": "local",
+          "query": "${SPARQL_URL_BASE}/${SPARQL_DATASET}/query",
+          "update": "${SPARQL_URL_BASE}/${SPARQL_DATASET}/update",
+          "user": "${SPARQL_USER}",
+          "password": "${SPARQL_PASSWORD}"
+        }
+      },
+      {
         "id": "elfquake-blog",
         "label": "ELFQuake blog (2016–2023, from the Wayback Machine)",
         "site": "https://elfquake.wordpress.com/",

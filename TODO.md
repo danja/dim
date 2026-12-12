@@ -64,6 +64,12 @@ Added 2026-12-12. A priority project: index it more thoroughly than usual.
       context; tags `github`, `mine`/`fork`, `active` (pushed since 2025)/`old`, language and
       topic. Not yet link-checked (enrich --only-new)
 
+- [x] Further indexing of the local clones (2026-12-12): downspout as its own collection (396
+      docs and plugin READMEs, plus a catalogue of its 109 plugins from their profile.ttl);
+      ten more clones in the `repos` collection (473 docs and histories). Left out: JUCE
+      (third party), dim itself, and the site sources danny.ayers.name and hyperdata-static
+      (thousands of pages, overlapping the blog collections: decide separately)
+
 ## Claude and other machines
 
 Added 2026-12-12. Claude Code on this machine is connected (`claude mcp add --scope user dim

@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import { fromMarkdownFiles, gitDates, markdownPaths } from './gitDocs.js'
+import { encodePath, fromMarkdownFiles, gitDates, markdownPaths } from './gitDocs.js'
 
 /**
  * A Postcraft site's source folder (as elfquake.org was built in 2024): its
@@ -17,7 +17,7 @@ const SOURCES = ['articles', 'entries', 'todo']
 
 export function postcraftIri (relPath, { site, published }) {
   const name = path.posix.basename(relPath, '.md')
-  return published.has(name) ? `${site}home/entries/${name}.html` : `${site}${relPath.replace(/\.md$/, '')}`
+  return published.has(name) ? `${site}home/entries/${name}.html` : `${site}${encodePath(relPath.replace(/\.md$/, ''))}`
 }
 
 function inGit (dir) {

@@ -94,3 +94,12 @@ describe('a Postcraft site', async () => {
     expect(post.body).toBe('See [the model](https://elfquake.org/home/entries/sandquake.html).')
   })
 })
+
+describe('awkward file names', async () => {
+  const { fromMarkdownFiles } = await import('../../src/archive/sources/gitDocs.js')
+  it('percent-encodes a path once, in the address and in links', () => {
+    const [post] = fromMarkdownFiles([{ path: 'docs/handover-doc (1).md', text: '# H\n\nSee [x](other%20doc.md) and [y](my notes.md).' }], { site: 'https://github.com/danja/t/' })
+    expect(post.iri).toBe('https://github.com/danja/t/blob/main/docs/handover-doc%20(1).md')
+    expect(post.body).toContain('(https://github.com/danja/t/blob/main/docs/other%20doc.md)')
+  })
+})
