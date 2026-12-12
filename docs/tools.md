@@ -53,7 +53,7 @@ loopback-only ports, memory sizing) is `~/github/plugin-universe`.
 | Command | What it does |
 |---|---|
 | `docker compose up -d fuseki` | Start the SPARQL store (`:3031`, dataset `dim`, TDB2). |
-| `docker compose up -d` | Store + Ollama + app. App serves `:4110`. |
+| `docker compose up -d` | Store + app, plus the model servers named in `COMPOSE_PROFILES` (`ollama`, `llamacpp`). App serves `:4110`. |
 | `docker compose run --rm app node bin/ingest.js --no-fetch --skip-embeddings` | Ingest inside the app container (same image + volumes as the service). |
 | `docker compose down` | Stop everything (volumes kept: `fuseki-data`, `ollama-models`, `app-data`). |
 | `npm run store:up` / `npm run store:down` | Shorthand for fuseki up / full down. |

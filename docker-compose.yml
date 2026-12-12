@@ -1,7 +1,10 @@
 ## DIM.
 ##
-##   docker compose up -d                    store, embeddings and the app
-##   docker compose --profile llamacpp up -d  the same plus llama.cpp (docs/llamacpp.md)
+##   docker compose --profile ollama up -d    store, Ollama and the app
+##   docker compose --profile llamacpp up -d  store, llama.cpp and the app (docs/llamacpp.md)
+##
+## Set COMPOSE_PROFILES=ollama, llamacpp or both in .env to make that the
+## default for every docker compose command.
 ##
 ## One-off commands run against the same image and the same volume as the
 ## service, so the index they build is the index the app serves:
@@ -78,6 +81,9 @@ services:
   ollama:
     image: ollama/ollama:latest
     container_name: dim-ollama
+    # Started only when some job uses it: COMPOSE_PROFILES=ollama in .env, or
+    # `--profile ollama` (docs/llamacpp.md). Naming it (`up -d ollama`) works too.
+    profiles: ["ollama"]
     ports:
       - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"
     environment:
@@ -217,8 +223,14 @@ services:
     depends_on:
       fuseki:
         condition: service_healthy
+      # The model servers: whichever profile is on. required: false, so the
+      # app doesn't pull or start one that no job of yours uses.
       ollama:
         condition: service_started
+        required: false
+      llamacpp:
+        condition: service_started
+        required: false
     restart: unless-stopped
 
 volumes:

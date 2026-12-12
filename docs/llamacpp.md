@@ -21,6 +21,10 @@ job uses Ollama. Nothing leaves the machine with either server.
 `config/llamacpp/models.ini` lists the models. One server in router mode serves
 them all and loads each when it is first asked for.
 
+With every job on llama.cpp, set `COMPOSE_PROFILES=llamacpp` in `.env`:
+`docker compose up -d` then starts llama.cpp and not Ollama (the app depends
+on neither by name, only on whichever profile is on).
+
 ```sh
 docker compose up -d llamacpp        # in Docker, on loopback :8080
 
