@@ -24,7 +24,8 @@ and what remains.
   ask questions (`/ask`). The account id is the actor in the change log and
   the wiki history. A session belongs to its account and ends when that
   account's token changes; an account dropped from `DIM_ACCOUNTS` can't log
-  in. A badly written entry is an error at start, never skipped.
+  in. A badly written entry is an error at start, never skipped. In Docker,
+  each `DIM_TOKEN_<ID>` also needs a line in `docker-compose.yml`.
 - **Writes** always need an account (the owner, or an editor within its
   role). A session must also send the form's
   CSRF token (`_csrf` or `X-CSRF-Token`); the cookie alone never authorises

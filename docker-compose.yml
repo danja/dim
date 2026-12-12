@@ -169,6 +169,10 @@ services:
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       # Optional: enables writes (notes, tags, links); see .env.example.
       DIM_WRITE_TOKEN: ${DIM_WRITE_TOKEN:-}
+      # Other accounts and their tokens (docs/security.md). Each account in
+      # DIM_ACCOUNTS needs its DIM_TOKEN_<ID> line here too, or DIM won't start.
+      DIM_ACCOUNTS: ${DIM_ACCOUNTS:-}
+      DIM_TOKEN_CLAUDE: ${DIM_TOKEN_CLAUDE:-}
       # Optional remote LLM for --summariser remote (see .env.example).
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
