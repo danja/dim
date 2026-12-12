@@ -86,8 +86,10 @@ http://localhost:4110/mcp` with the write token: docs/mcp.md).
       token. Tests: each role against a read, a write, a delete and an owner-only page.
       Done as `DIM_ACCOUNTS=claude:editor` + `DIM_TOKEN_CLAUDE` in .env (no facet lists);
       owner-only is the calendar and the journal (/day, /week)
-- [ ] Connect the remote server to the system: the live server at https://danny.ayers.com,
-      which also serves a few other domains (list them). To settle first: what
+- [ ] Connect the remote server to the system: one Ubuntu host (Linode, 139.162.251.111,
+      nginx) serving hyperdata.it, strandz.it, danny.ayers.name and plugin-universe.com
+      (checked 2026-12-12: all four answer over https). danny.ayers.com, named earlier,
+      doesn't resolve: check which was meant. To settle first: what
       "connected" means here: DIM reaching it (its sites, repos or services indexed, its
       health on a page), it reaching DIM (tools or agents there using `/mcp`), or both. Likely
       route either way: put it on the tailnet, so nothing new is public. If it should host the
