@@ -18,6 +18,12 @@ import { composeText } from '../src/gnamgnam/BookmarkText.js'
  * Usage:
  *   node bin/ingest.js [--skip-embeddings] [--skip-validation] [--no-fetch]
  *   node bin/ingest.js --only-new
+ *   node bin/ingest.js --embed-only
+ *
+ * --embed-only embeds the bookmarks in the store that have no vector, and
+ * nothing else: no harvest, no probing, no store writes. The plain run drops
+ * and reloads graph:source/workflowy, which removes enrichment and archived
+ * copies until enrich and deadlinks restore them from their caches.
  *
  * --no-fetch skips live HTTP probing and classifies from URLs alone (fast,
  * offline, deterministic). The default probes each URL once and caches in
@@ -28,7 +34,8 @@ logger.setLevel('info')
 
 const args = process.argv.slice(2)
 const skipEmbeddings = args.includes('--skip-embeddings')
-const onlyNew = args.includes('--only-new')
+const embedOnly = args.includes('--embed-only')
+const onlyNew = embedOnly || args.includes('--only-new')
 const noFetch = args.includes('--no-fetch')
 // Bounded runs: --limit N embeds at most N bookmarks. Useful while embedding
 // is slow (CPU-only Ollama ≈5s/vector); repeat runs with --only-new converge
@@ -53,32 +60,34 @@ const harvester = new BookmarkHarvester({
   fetchLive: !noFetch
 })
 
-const report = await pipeline.run(harvester)
-console.log(`\n${report.source}  →  ${report.graph}`)
-console.log(`  licence     ${report.licence}`)
-console.log(`  bookmarks   ${report.bookmarkCount}`)
-console.log(`  triples     ${report.tripleCount}`)
-console.log(`  types       ${report.bookmarkTypes.join(', ')}`)
-console.log(`  elapsed     ${report.elapsedMs} ms`)
-if (report.rejected.length) {
-  console.log(`  rejected    ${report.rejected.length}`)
-  for (const item of report.rejected.slice(0, 10)) {
-    console.log(`    ${item.name}: ${item.reason}`)
+const report = embedOnly ? null : await pipeline.run(harvester)
+if (report) {
+  console.log(`\n${report.source}  →  ${report.graph}`)
+  console.log(`  licence     ${report.licence}`)
+  console.log(`  bookmarks   ${report.bookmarkCount}`)
+  console.log(`  triples     ${report.tripleCount}`)
+  console.log(`  types       ${report.bookmarkTypes.join(', ')}`)
+  console.log(`  elapsed     ${report.elapsedMs} ms`)
+  if (report.rejected.length) {
+    console.log(`  rejected    ${report.rejected.length}`)
+    for (const item of report.rejected.slice(0, 10)) {
+      console.log(`    ${item.name}: ${item.reason}`)
+    }
   }
+
+  const storedTypes = await pipeline.storedBookmarkTypes()
+  const scheme = await pipeline.writeBookmarkTypeScheme(storedTypes)
+  console.log(`\ntypes       →  ${scheme.graph}  (${storedTypes.length} concepts, ${scheme.tripleCount} triples)`)
+
+  const vocab = await pipeline.writeTurtleFile('vocabs/dim.ttl', {
+    kind: 'alignment',
+    id: 'vocabularies',
+    licence: 'CC0-1.0',
+    derivedFrom: `${config.get('baseUri')}vocabularies`,
+    comment: 'DIM ontology'
+  })
+  console.log(`vocab       →  ${vocab.graph}  (${vocab.tripleCount} triples)`)
 }
-
-const storedTypes = await pipeline.storedBookmarkTypes()
-const scheme = await pipeline.writeBookmarkTypeScheme(storedTypes)
-console.log(`\ntypes       →  ${scheme.graph}  (${storedTypes.length} concepts, ${scheme.tripleCount} triples)`)
-
-const vocab = await pipeline.writeTurtleFile('vocabs/dim.ttl', {
-  kind: 'alignment',
-  id: 'vocabularies',
-  licence: 'CC0-1.0',
-  derivedFrom: `${config.get('baseUri')}vocabularies`,
-  comment: 'DIM ontology'
-})
-console.log(`vocab       →  ${vocab.graph}  (${vocab.tripleCount} triples)`)
 
 if (skipEmbeddings) {
   console.log('\nSkipping embeddings (--skip-embeddings).')

@@ -109,15 +109,21 @@ node bin/retrieve.js --live --limit 100
 node bin/ingest.js --skip-embeddings  # the usual first step: store only
 node bin/ingest.js                    # store, then embed every bookmark
 node bin/ingest.js --no-fetch         # classify from URLs only, no probing at all
+node bin/ingest.js --embed-only       # embed what has no vector; no harvest, no store writes
 node bin/ingest.js --only-new         # embed only bookmarks without a vector
 node bin/ingest.js --only-new --limit 500
 node bin/ingest.js --skip-validation  # skip the pre-write SHACL check
 ```
 
+- `--embed-only` is the one to use for building or topping up the index:
+  it skips the harvest (no probing of thousands of URLs) and writes nothing
+  to the store. Every other form re-harvests first.
 - Drops and reloads `graph:source/workflowy`, the SKOS type scheme and the
   vocabulary graph. That removes enrichment and archived-copy triples; the
   next `enrich` and `deadlinks --wayback` write them back from their caches
-  (reported as `restored`), without refetching.
+  (reported as `restored`), without refetching. Those caches are in the `data/cache/` of
+  wherever enrich and deadlinks ran: a re-ingest in the Docker app restores
+  from the app's volume, which doesn't have what was run on the host.
 - Adds the URL-derived catalogue details: GitHub owner/repo, arXiv id,
   Wikipedia language/title.
 
