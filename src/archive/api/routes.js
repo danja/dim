@@ -1,7 +1,7 @@
 import { send, sendHtml, sendText } from '../../common/http/respond.js'
 import { negotiate } from '../../common/http/negotiate.js'
 import { relatedFor } from '../../common/related/relatedFor.js'
-import { renderIndex, renderCollection, renderPost, yearsOf } from './pages.js'
+import { renderIndex, renderCollection, renderPost, yearsOf, postPath } from './pages.js'
 
 /**
  * Archive routes, mounted at /archive: read only, public like other reads.
@@ -46,11 +46,17 @@ export function registerRoutes (router, { collections, tabs, services, registry 
     const c = found(match[1])
     let path
     try { path = decodeURIComponent(match[2]) } catch { return send(response, 400, { error: 'Bad path' }) }
-    const post = await c.byPath(path)
+    // A post whose own path ends in .md or .json (a repository's docs/x.md) is
+    // that post as a page; otherwise the suffix asks for a format.
+    const whole = match[3] ? await c.byPath(path + match[3]) : null
+    const format = whole ? null : match[3]
+    const post = whole ?? await c.byPath(path)
     if (!post) return send(response, 404, { error: 'No such post', path })
-    if (match[3] === '.md') return sendText(response, 200, post.body, 'text/markdown; charset=utf-8')
-    if (negotiate(match[3], request.headers.accept) !== 'html') return send(response, 200, post)
+    if (format === '.md') return sendText(response, 200, post.body, 'text/markdown; charset=utf-8')
+    if (negotiate(format, request.headers.accept) !== 'html') return send(response, 200, post)
     const related = await relatedFor({ services, registry }, post.iri, `${post.title}\n\n${post.body}`)
-    return sendHtml(response, 200, renderPost({ post, collection: about(c), related, tabs, session }))
+    // Links to other posts of the collection open here, not on the site.
+    const here = new Map((await c.posts()).map(p => [p.iri, postPath(p)]))
+    return sendHtml(response, 200, renderPost({ post, collection: about(c), related, here, tabs, session }))
   })
 }

@@ -8,6 +8,8 @@ import SPARQLClient from '../src/common/store/SPARQLClient.js'
 import ArchiveLoader from '../src/archive/ArchiveLoader.js'
 import { readPosts } from '../src/archive/sources/knobot.js'
 import { fromFiles } from '../src/archive/sources/makesite.js'
+import { readRepoDocs } from '../src/archive/sources/gitDocs.js'
+import { readRepoMap } from '../src/archive/sources/gitRepoMap.js'
 
 /**
  * Load an old blog into the Archive (graph:source/<collection>), replacing
@@ -16,6 +18,8 @@ import { fromFiles } from '../src/archive/sources/makesite.js'
  *
  *   node bin/archive-load.js dannyayers --knobot main_backup-cleaner.zip   (or the .n3)
  *   node bin/archive-load.js hyperdata-blog --makesite makesite/content/blog
+ *   node bin/archive-load.js elfquake --git-repo ~/github/elfquake [--docs README.md,docs] [--package src/elfquake] [--scripts scripts]
+ *     a repository: its Markdown docs, a map of its Python package, its scripts and its commit history
  *   add --dry-run to list the posts without writing
  *
  * docs/commands-archive.md. Restart the server afterwards, or wait for the
@@ -27,9 +31,10 @@ const option = name => { const i = args.indexOf(name); return i === -1 ? null : 
 const id = args[0]
 const knobot = option('--knobot')
 const makesite = option('--makesite')
+const gitRepo = option('--git-repo')
 const dryRun = args.includes('--dry-run')
-if (!id || id.startsWith('--') || !knobot === !makesite) {
-  console.error('Usage: node bin/archive-load.js <collection> (--knobot <dump.zip|dump.n3> | --makesite <content/blog folder>) [--dry-run]')
+if (!id || id.startsWith('--') || [knobot, makesite, gitRepo].filter(Boolean).length !== 1) {
+  console.error('Usage: node bin/archive-load.js <collection> (--knobot <dump.zip|dump.n3> | --makesite <content/blog folder> | --git-repo <clone>) [--dry-run]')
   process.exit(2)
 }
 const home = p => path.resolve(p.replace(/^~(?=\/|$)/, os.homedir()))
@@ -51,6 +56,13 @@ if (knobot) {
   source = home(knobot)
   const stream = source.endsWith('.zip') ? spawn('unzip', ['-p', source]).stdout : fs.createReadStream(source)
   posts = await readPosts(stream, { site: collection.site })
+} else if (gitRepo) {
+  source = home(gitRepo)
+  const opts = { site: collection.site, branch: option('--branch') ?? 'main' }
+  posts = [
+    ...readRepoDocs(source, { ...opts, include: (option('--docs') ?? 'README.md,docs').split(',') }),
+    ...readRepoMap(source, { ...opts, name: collection.label, pkg: option('--package'), scripts: option('--scripts') })
+  ]
 } else {
   source = home(makesite)
   const names = fs.readdirSync(source).filter(n => n.endsWith('.md'))

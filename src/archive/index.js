@@ -10,6 +10,7 @@ import { tokenise } from '../common/search/LexicalIndex.js'
  * lookups; each post has a page here that links to where it was published.
  */
 
+const FORGES = new Set(['github.com', 'gitlab.com', 'codeberg.org', 'bitbucket.org'])
 const hostOf = s => { try { return new URL(s).host } catch { return null } }
 
 export function createArchiveFacet ({ collections }) {
@@ -70,7 +71,8 @@ export function createArchiveFacet ({ collections }) {
     async aboutDomain (host) {
       const out = []
       for (const c of collections) {
-        if (host !== hostOf(c.site)) continue
+        // A repository's docs (github.com/danja/x/) don't speak for the whole forge.
+        if (host !== hostOf(c.site) || FORGES.has(host)) continue
         const n = (await c.posts()).length
         if (n) out.push({ label: `${n} posts in the archive (${c.label})`, href: `/archive/${c.id}/`, kind: 'archive' })
       }

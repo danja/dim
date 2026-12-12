@@ -21,6 +21,7 @@ export function postTriples (p) {
     `${s} ${iri(SCHEMA + 'articleBody')} ${literal(p.body)} .`
   ]
   if (p.created) t.push(`${s} ${iri(SCHEMA + 'dateCreated')} ${typedLiteral(new Date(p.created))} .`)
+  if (p.modified) t.push(`${s} ${iri(SCHEMA + 'dateModified')} ${typedLiteral(new Date(p.modified))} .`)
   return t
 }
 

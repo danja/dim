@@ -53,6 +53,19 @@
         }
       },
       {
+        "id": "elfquake",
+        "label": "ELFQuake (repository)",
+        "site": "https://github.com/danja/elfquake/",
+        "graph": "graph:source/elfquake",
+        "endpoint": {
+          "label": "local",
+          "query": "${SPARQL_URL_BASE}/${SPARQL_DATASET}/query",
+          "update": "${SPARQL_URL_BASE}/${SPARQL_DATASET}/update",
+          "user": "${SPARQL_USER}",
+          "password": "${SPARQL_PASSWORD}"
+        }
+      },
+      {
         "id": "hyperdata-blog",
         "label": "hyperdata.it blog (2023)",
         "site": "https://hyperdata.it/blog/",

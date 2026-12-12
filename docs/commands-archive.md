@@ -7,6 +7,7 @@ Writing that lives outside DIM, read only, in collections
 |---|---|---|
 | `blog` | danny.ayers.name | that blog's own dataset, built by transmissions |
 | `dannyayers` | dannyayers.com, 2003–2010 (5,530 posts) | `graph:source/dannyayers`, loaded from the old blog's store dump |
+| `elfquake` | the ELFQuake repository: its docs, a code map and its commit history (103 posts) | `graph:source/elfquake`, loaded from a clone |
 | `hyperdata-blog` | hyperdata.it/blog, 2023 (30 posts) | `graph:source/hyperdata-blog`, loaded from its makesite folder |
 
 Background: `docs/plan-detail.md` (Phase 16, "Blog store").
@@ -30,6 +31,25 @@ Each run replaces the collection's graph. The collection must be in
   Markdown (`src/archive/htmlToMarkdown.js`), and text that was UTF-8 read
   as Latin-1 (`Ã©` for `é`) is repaired where it decodes cleanly; 14 posts
   keep some of it. Topics aren't kept.
+- **A git repository** (`--git-repo <clone>`; `src/archive/sources/gitDocs.js`,
+  `gitRepoMap.js`): every Markdown file under `--docs` (default
+  `README.md,docs`), titled by its first heading, dated by front matter, a
+  date in its name or the commit that added it; links between them are made
+  absolute, and the Archive sends them to its own pages. With `--package
+  src/x`, one page per Python package: each file's docstring and its
+  public functions and classes with their first docstring line. With
+  `--scripts <folder>`, a list of the scripts. Always the commit history by
+  month. Addresses are the forge's (`<site>blob/main/docs/x.md`). A partial
+  clone is enough (`git clone --filter=blob:none`); `git log` per path needs
+  no file contents.
+
+  ```sh
+  node bin/archive-load.js elfquake --git-repo ~/github/elfquake \
+    --docs README.md,MISTAKES.md,docs --package src/elfquake --scripts scripts
+  ```
+
+  A doc's own path may end in `.md`: `/archive/elfquake/blob/main/docs/x.md`
+  is its page, and `….md.md` its Markdown.
 - **makesite** (`src/archive/sources/makesite.js`): `YYYY-MM-DD-slug.md`
   files with `<!-- title: … -->`; published at `<site><slug>/`.
 

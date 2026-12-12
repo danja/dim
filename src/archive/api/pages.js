@@ -63,9 +63,14 @@ ${years.length
   return page(collection.label, body, { tabs, session })
 }
 
-export function renderPost ({ post, collection, related, tabs, session }) {
+/** here: post IRI → its page in DIM; links to those (anchors dropped) are sent there. */
+export function renderPost ({ post, collection, related, here = new Map(), tabs, session }) {
   const root = collection.site.replace(/^(https?:\/\/[^/]+).*$/, '$1')
   const html = renderMarkdown(post.body, { localHref: h => root + h })
+    .replace(/href="([^"#]+)(#[^"]*)?"/g, (all, href, anchor) => {
+      const local = here.get(href.replace(/&amp;/g, '&'))
+      return local ? `href="${local}"` : all
+    })
   const body = `<nav class="crumbs" aria-label="Breadcrumbs"><a href="/archive/">Archive</a> · <a href="/archive/${esc(collection.id)}/?year=${encodeURIComponent(post.date?.slice(0, 4) ?? 'undated')}">${esc(collection.label)}</a></nav>
 <article class="post">
 <h1>${esc(post.title)}</h1>
