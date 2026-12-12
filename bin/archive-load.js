@@ -13,6 +13,7 @@ import { readRepoMap } from '../src/archive/sources/gitRepoMap.js'
 import { waybackPages } from '../src/archive/sources/wayback.js'
 import { fromWordpressPages } from '../src/archive/sources/wordpress.js'
 import { readPostcraftSite } from '../src/archive/sources/postcraft.js'
+import { readPluginCatalogue } from '../src/archive/sources/pluginProfiles.js'
 
 /**
  * Load an old blog into the Archive (graph:source/<collection>), replacing
@@ -23,8 +24,12 @@ import { readPostcraftSite } from '../src/archive/sources/postcraft.js'
  *   node bin/archive-load.js hyperdata-blog --makesite makesite/content/blog
  *   node bin/archive-load.js elfquake --git-repo ~/github/elfquake [--docs README.md,docs] [--package src/elfquake] [--scripts scripts]
  *     a repository: its Markdown docs, a map of its Python package, its scripts and its commit history
+ *     [--profiles plugins]: a catalogue page from each plugins/<name>/profile.ttl (downspout)
  *   node bin/archive-load.js elfquake-blog --wayback elfquake.wordpress.com
  *     a lost WordPress blog from the Wayback Machine (pages kept in data/cache/wayback/<host>/)
+ *   node bin/archive-load.js repos --git-repos ~/github/a,~/github/b
+ *     several repositories in one collection whose site is the owner's (https://github.com/danja/):
+ *     each one's README and docs/, and its history, at <site><repo>/…
  *   node bin/archive-load.js elfquake-org --postcraft ~/github/elfquake-2024/elfquake.org
  *     a Postcraft site's source folder (articles/, entries/, todo/)
  *   add --dry-run to list the posts without writing
@@ -39,11 +44,12 @@ const id = args[0]
 const knobot = option('--knobot')
 const makesite = option('--makesite')
 const gitRepo = option('--git-repo')
+const gitRepos = option('--git-repos')
 const wayback = option('--wayback')
 const postcraft = option('--postcraft')
 const dryRun = args.includes('--dry-run')
-if (!id || id.startsWith('--') || [knobot, makesite, gitRepo, wayback, postcraft].filter(Boolean).length !== 1) {
-  console.error('Usage: node bin/archive-load.js <collection> (--knobot <dump.zip|dump.n3> | --makesite <content/blog folder> | --git-repo <clone> | --wayback <host> | --postcraft <site folder>) [--dry-run]')
+if (!id || id.startsWith('--') || [knobot, makesite, gitRepo, gitRepos, wayback, postcraft].filter(Boolean).length !== 1) {
+  console.error('Usage: node bin/archive-load.js <collection> (--knobot <dump.zip|dump.n3> | --makesite <content/blog folder> | --git-repo <clone> | --git-repos <clone,clone,…> | --wayback <host> | --postcraft <site folder>) [--dry-run]')
   process.exit(2)
 }
 const home = p => path.resolve(p.replace(/^~(?=\/|$)/, os.homedir()))
@@ -72,6 +78,17 @@ if (knobot) {
     ...readRepoDocs(source, { ...opts, include: (option('--docs') ?? 'README.md,docs').split(',') }),
     ...readRepoMap(source, { ...opts, name: collection.label, pkg: option('--package'), scripts: option('--scripts') })
   ]
+  if (option('--profiles')) posts.push(await readPluginCatalogue(source, { ...opts, folder: option('--profiles'), name: path.basename(source) }))
+} else if (gitRepos) {
+  const clones = gitRepos.split(',').map(home)
+  source = clones.join(', ')
+  posts = clones.flatMap(dir => {
+    const opts = { site: `${collection.site}${path.basename(dir)}/`, branch: option('--branch') ?? 'main' }
+    return [
+      ...readRepoDocs(dir, { ...opts, include: (option('--docs') ?? 'README.md,docs').split(',') }),
+      ...readRepoMap(dir, { ...opts, name: path.basename(dir) })
+    ]
+  })
 } else if (postcraft) {
   source = home(postcraft)
   posts = readPostcraftSite(source, { site: collection.site })
@@ -98,5 +115,5 @@ if (!(await client.isReachable())) {
   console.error(`SPARQL endpoint ${config.get('storage.endpoint.query')} is not reachable.`)
   process.exit(1)
 }
-const written = await new ArchiveLoader({ client }).replace(id, posts, { source: source.startsWith('http') ? source : `file://${source}`, comment: `${collection.label}: old blog posts (bin/archive-load.js)` })
+const written = await new ArchiveLoader({ client }).replace(id, posts, { source: source.startsWith('http') ? source : `file://${source.split(', ')[0]}`, comment: `${collection.label}: old blog posts (bin/archive-load.js)` })
 console.log(`${written} triples written to graph:source/${id}. Restart the server to see them in the Archive.`)

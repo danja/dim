@@ -48,6 +48,23 @@ Each run replaces the collection's graph. The collection must be in
     --docs README.md,MISTAKES.md,docs --package src/elfquake --scripts scripts
   ```
 
+  With `--profiles plugins` (downspout), one more page: a catalogue of the
+  plugins from each `plugins/<name>/profile.ttl` (a `trn:PluginProfile`),
+  grouped by role, each linked to its README:
+
+  ```sh
+  node bin/archive-load.js downspout --git-repo ~/github/downspout \
+    --docs README.md,MISTAKES.md,docs,plugins --scripts scripts --profiles plugins
+  ```
+
+  `--git-repos a,b,c` puts several repositories in one collection whose
+  site is the owner's (`https://github.com/danja/`): each one's README,
+  `docs/` and history, at its own GitHub address. The `repos` collection is
+  ten of the clones (jigdaw, jig-essentials, melogen, plugin-universe,
+  reaper-mcp, sp-midi, trans-apps, transmission, transmissions, valis);
+  re-run with the same list to refresh it. Paths are percent-encoded once
+  (`handover-doc%20(1).md`).
+
   A doc's own path may end in `.md`: `/archive/elfquake/blob/main/docs/x.md`
   is its page, and `….md.md` its Markdown.
 - **makesite** (`src/archive/sources/makesite.js`): `YYYY-MM-DD-slug.md`

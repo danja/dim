@@ -16,7 +16,14 @@ import { execFileSync } from 'child_process'
 
 const DATED = /^(\d{4}-\d{2}-\d{2})[-_]/
 
-const forgeIri = ({ site, branch }) => p => `${site}blob/${branch}/${p}`
+// A path as an IRI: spaces and the like percent-encoded, once (a link in
+// the Markdown may be encoded already).
+export function encodePath (p) {
+  let plain = p
+  try { plain = decodeURI(p) } catch {}
+  return encodeURI(plain)
+}
+const forgeIri = ({ site, branch }) => p => `${site}blob/${branch}/${encodePath(p)}`
 
 /**
  * A relative link in a file → the target's address (iriOf its path; by
