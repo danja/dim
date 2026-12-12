@@ -145,3 +145,8 @@ model is loaded.
 Once: GitHub → danja/dim → Settings → Pages → Source: **GitHub Actions**
 (or `gh api -X POST repos/danja/dim/pages -f build_type=workflow`). Then push,
 or run the **Manual** workflow by hand. It appears at https://danja.github.io/dim/.
+
+## Twitter archive for bookmarks (TODO.md, ELFQuake)
+
+X → Settings → Your account → Download an archive of your data. It takes a day or
+so to arrive. Put the zip somewhere under ~/ (not in the repo) and say where it is.
