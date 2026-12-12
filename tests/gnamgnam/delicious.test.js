@@ -30,3 +30,18 @@ describe('Delicious export', () => {
     ])
   })
 })
+
+describe('a JSON list of bookmarks', () => {
+  it('keeps http(s) entries with their fields, and says what it skipped', async () => {
+    const { parseJsonBookmarks } = await import('../../src/gnamgnam/harvest/JsonBookmarks.js')
+    const { marks, skipped } = parseJsonBookmarks(JSON.stringify([
+      { url: 'https://www.vlf.it/', title: ' vlf.it ', context: 'Cited in ELFQuake: README', tags: ['ELFQuake', 'elfquake', 'vlf', ''] },
+      { url: 'ftp://old.example/x' },
+      { title: 'no url' }
+    ]))
+    expect(marks).toEqual([{ url: 'https://www.vlf.it/', title: 'vlf.it', description: null, context: 'Cited in ELFQuake: README', tags: ['elfquake', 'vlf'] }])
+    expect(skipped).toEqual(['entry 2: no http(s) url', 'entry 3: no http(s) url'])
+    expect(() => parseJsonBookmarks('{"url": "x"}')).toThrow('JSON list')
+    expect(() => parseJsonBookmarks('nope')).toThrow('Not JSON')
+  })
+})

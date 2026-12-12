@@ -52,6 +52,18 @@ tags are kept, every bookmark is also tagged `delicious`, its note becomes
 the description and its date goes in the context ("Saved on Delicious
 2010-12-15"). An entry whose URL isn't one is reported and skipped.
 
+### From a list (JSON)
+
+```sh
+node bin/bookmarks-import.js links.json [--dry-run]
+```
+
+For links gathered by a script: a list of `{ url, title?, description?,
+context?, tags? }` (`src/gnamgnam/harvest/JsonBookmarks.js`). The context
+says why each was saved ("Cited in ELFQuake: Next Actions"). Entries without
+an http(s) url are listed and skipped. As with every import, a URL already
+bookmarked is left alone: add tags to those with their annotations.
+
 ## Bookmarks saved in DIM are enriched as they are saved
 
 A bookmark saved inside DIM (Squirt capture or share, News **Save as
