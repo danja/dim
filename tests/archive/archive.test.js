@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { BlogArchive, postsFromRows } from '../../src/archive/BlogArchive.js'
-import { createArchiveFacet, contentWords } from '../../src/archive/index.js'
+import { createArchiveFacet, contentWords, singular } from '../../src/archive/index.js'
 import { createGnamgnamFacet } from '../../src/gnamgnam/index.js'
 import { createServer } from '../../src/server.js'
 import Auth from '../../src/common/http/auth.js'
@@ -69,9 +69,21 @@ describe('archive facet', () => {
   it('reads a question by its content words', async () => {
     expect((await facet.find('What do you know about the elephants?')).map(h => h.label)).toEqual(['Elephants'])
     expect(contentWords(['why', 'did', 'you', 'build', 'postcraft'])).toEqual(['build', 'postcraft'])
-    expect(contentWords(['have', 'you', 'written', 'about', 'modular', 'synths', 'class'])).toEqual(['modular', 'synth', 'class'])
+    expect(contentWords(['have', 'you', 'written', 'about', 'modular', 'synths', 'class'])).toEqual(['modular', 'synths', 'class'])
+    expect(singular('synths')).toBe('synth')
+    expect(singular('class')).toBe('class')
     // Three content words: two are enough (no post says trying); more in the title ranks first.
     expect((await facet.find('fuseki store trying'))[0].label).toBe('Fuseki time')
+  })
+
+  it('ranks the exact word above its singular', async () => {
+    const pair = archive([
+      { post: `${SITE}one`, headline: 'Transmission', created: '2026-01-02T00:00:00Z', body: 'A transmission workstation.' },
+      { post: `${SITE}two`, headline: 'Pipelines', created: '2025-01-01T00:00:00Z', body: 'Transmissions runs pipelines.' }
+    ]).blog
+    const hits = await createArchiveFacet({ collections: [pair] }).find('What is Transmissions?')
+    expect(hits.map(h => h.label)).toEqual(['Pipelines', 'Transmission'])
+    expect((await createArchiveFacet({ collections: [pair] }).find('workstations')).map(h => h.label)).toEqual(['Transmission'])
   })
 
   it('offers documents, passages, lookups and the day', async () => {
