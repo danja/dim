@@ -17,7 +17,12 @@ The server's host key is `SHA256:22blhSXOEpkYdaIc5hVVy9l5Vzr+Fgfoei7bPyE95Gg`.
 
 ## Tailscale on the server
 
-Not installed yet. As Danny (sudo asks for his password):
+Installed 2026-12-13: `hyperdata` (100.92.29.127) is on the tailnet. From
+office it is relayed (DERP, London, ~100 ms), not direct: the Linode
+firewall likely blocks UDP 41641; fine for backups. The address answers
+http with nginx's 404: no site is set up for that name, as intended.
+
+How it was installed (sudo asks for Danny's password):
 
 ```sh
 ssh linode
@@ -30,8 +35,11 @@ expiry** for `hyperdata`: a server that drops off after 180 days fails
 quietly. Check with `tailscale status` on both machines. After that:
 
 - the server is `hyperdata.tail3d2e53.ts.net` (MagicDNS: plain `hyperdata`);
-- `--ssh`: tailnet devices log in without keys (the key login stays, for when
-  Tailscale is down);
+- `--ssh` was a mistake for this server: the tailnet's default SSH rule is
+  "check", which asks for a browser login, so an unattended job (restic at
+  night) can't log in. Turn it off, so the tailnet address reaches the normal
+  sshd and its key: `sudo tailscale set --ssh=false` on the server. Office then
+  uses `ssh hyperdata-ts` (in `~/.ssh/config`, the same host key as `linode`);
 - nothing public changes: the tailnet is a private path between the machines,
   no ports opened.
 
@@ -94,7 +102,7 @@ work.
 
 ## Order
 
-1. Tailscale on the server (above).
+1. Tailscale on the server (done 2026-12-13; turn its SSH off, above).
 2. restic to the server: a small step, and the backups stop being on one disk.
 3. Move the VLF capture, with pruning, and office pulling the captures.
 4. The watchdog.
