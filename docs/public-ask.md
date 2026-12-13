@@ -1,6 +1,6 @@
 # Public Ask
 
-A public "ask my notes" page, at `danny.ayers.name/ask/`: anyone can ask, no
+A public "ask my notes" page, at `danny.ayers.name/ask/` (live 2026-12-13): anyone can ask, no
 login. DIM answers from material that is public already, in Danny's voice
 (`docs/danify.md`, condensed in `src/ask/publicVoice.js`), and links to the
 posts it used.
