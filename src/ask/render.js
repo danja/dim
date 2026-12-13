@@ -9,10 +9,11 @@ import { renderMarkdown } from '../common/ui/markdown.js'
  * An answer as HTML: its Markdown rendered safely (models write headings,
  * lists and bold; raw HTML stays text), and [n] turned into links to that
  * turn's sources. Only text between tags is touched, never an attribute.
+ * localHref: as renderMarkdown's (the public page unlinks DIM's own paths).
  */
-export function answerHtml (text, turn, count) {
+export function answerHtml (text, turn, count, { localHref = null } = {}) {
   const cite = s => s.replace(/\[(\d{1,2})\]/g, (whole, n) => Number(n) >= 1 && Number(n) <= count ? `<a class="cite" href="#src-${turn}-${n}">[${n}]</a>` : whole)
-  return renderMarkdown(String(text), { titleHref: null }).replace(/>([^<]+)</g, (whole, between) => `>${cite(between)}<`)
+  return renderMarkdown(String(text), { titleHref: null, localHref }).replace(/>([^<]+)</g, (whole, between) => `>${cite(between)}<`)
 }
 
 function sourceItem (item, i, turn) {

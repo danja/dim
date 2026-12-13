@@ -49,9 +49,10 @@ export function createRouter ({ facets, config = null, defaultFacet = null, proj
 /**
  * Reachable without logging in when reads are private (DIM_PRIVATE): the
  * login itself, what the browser fetches without cookies (styles, icons,
- * the manifest, the service worker) and health checks.
+ * the manifest, the service worker), health checks, and the public Ask
+ * (which searches only public material).
  */
-export const PUBLIC_PATHS = /^\/(login|logout|health|static\/.*|ns\/.*|squirt\/(manifest\.webmanifest|sw\.js|offline))$/
+export const PUBLIC_PATHS = /^\/(login|logout|health|static\/.*|ns\/.*|squirt\/(manifest\.webmanifest|sw\.js|offline)|ask\/public(\/style\.css)?)$/
 
 function wantsHtml (request) {
   return request.method === 'GET' && /text\/html/.test(request.headers.accept ?? '')

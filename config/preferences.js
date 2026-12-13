@@ -119,7 +119,18 @@ export const ASK_CONFIG = {
   retrieval: { limit: 6, charBudget: 3000, passageChars: 600 },
   historyTurns: 4, // earlier question/answer pairs sent with a new question
   historyChars: 1500, // per answer
-  maxQuestion: 2000
+  maxQuestion: 2000,
+  // Public Ask (/ask/public, no login): answers from material that is public
+  // already, in Danny's voice. Only items whose IRI starts with one of these
+  // Archive collections' sites are searched and quoted (all checked public:
+  // the blogs, and repositories public on GitHub). Add a collection here only
+  // when everything in it may be shown to anyone.
+  public: {
+    collections: ['blog', 'dannyayers', 'elfquake', 'downspout', 'repos', 'elfquake-blog', 'elfquake-org', 'hyperdata-blog'],
+    retrieval: { limit: 6, charBudget: 3000, passageChars: 600, seeds: 24 },
+    maxQuestion: 500,
+    maxWaiting: 2 // questions queued behind the one being answered; more get "busy" (the model is one CPU)
+  }
 }
 
 // Projects (Phase 15): how often each is due a review when it has no

@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { BlogArchive, postsFromRows } from '../../src/archive/BlogArchive.js'
-import { createArchiveFacet } from '../../src/archive/index.js'
+import { createArchiveFacet, contentWords } from '../../src/archive/index.js'
 import { createGnamgnamFacet } from '../../src/gnamgnam/index.js'
 import { createServer } from '../../src/server.js'
 import Auth from '../../src/common/http/auth.js'
@@ -64,6 +64,14 @@ describe('archive facet', () => {
     expect(hits.map(h => h.label)).toEqual(['Fuseki time', 'Post 2024-05-30', 'Elephants'])
     expect(hits[2].href).toBe('/archive/dannyayers/2004/08/01/elephants')
     expect(hits[0].href).toBe('/archive/blog/journal/2024-07-01')
+  })
+
+  it('reads a question by its content words', async () => {
+    expect((await facet.find('What do you know about the elephants?')).map(h => h.label)).toEqual(['Elephants'])
+    expect(contentWords(['why', 'did', 'you', 'build', 'postcraft'])).toEqual(['build', 'postcraft'])
+    expect(contentWords(['have', 'you', 'written', 'about', 'modular', 'synths', 'class'])).toEqual(['modular', 'synth', 'class'])
+    // Three content words: two are enough (no post says trying); more in the title ranks first.
+    expect((await facet.find('fuseki store trying'))[0].label).toBe('Fuseki time')
   })
 
   it('offers documents, passages, lookups and the day', async () => {

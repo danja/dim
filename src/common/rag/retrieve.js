@@ -23,10 +23,15 @@ async function communityHits (q, { communities, related, config }) {
  *       via: [{ label, kind }], text }], edges: [{ from, kind, to }] (IRIs of
  *       items), communities: [{ id, summary, size, score, members }] (option),
  *       semanticError }
+ *
+ * facet: seed from that facet only. allow(iri): a filter on what may be
+ * returned (public Ask: only material that is public already). Expansion may
+ * still pass through other items, but they are never returned, quoted or
+ * named, and an allowed item's `via` is left empty.
  */
-export async function retrieve (q, { registry, related = null, links = null, topics = null, hashtags = null, communities = null, config = RAG_CONFIG } = {}) {
+export async function retrieve (q, { registry, related = null, links = null, topics = null, hashtags = null, communities = null, config = RAG_CONFIG, facet = null, allow = null } = {}) {
   const query = String(q ?? '').trim()
-  const seeded = await searchEverything(query, { registry, related, limit: config.seeds })
+  const seeded = await searchEverything(query, { registry, related, facet, limit: config.seeds })
   const seeds = seeded.results.map(r => ({ iri: r.iri, score: r.score }))
   const similar = related && config.similarity.enabled ? neighbours(related, registry, config.similarity) : null
   const { found, edges } = links && seeds.length ? await expand(seeds, { links, topics, hashtags, similar, config }) : { found: new Map(seeds.map(s => [s.iri, { score: s.score, hops: 0, seed: true, via: [] }])), edges: [] }
@@ -40,7 +45,7 @@ export async function retrieve (q, { registry, related = null, links = null, top
     }
   }
 
-  const ranked = [...found].sort((a, b) => b[1].score - a[1].score).slice(0, config.limit * 2)
+  const ranked = [...found].filter(([iri]) => !allow || allow(iri)).sort((a, b) => b[1].score - a[1].score).slice(0, config.limit * 2)
   const items = []
   let used = 0
   for (const [iri, node] of ranked) {
@@ -50,7 +55,7 @@ export async function retrieve (q, { registry, related = null, links = null, top
     const text = passage.text.trim().slice(0, Math.min(config.passageChars, config.charBudget - used))
     used += text.length
     const via = []
-    for (const v of node.via.slice(0, 3)) via.push({ label: v.kind === 'community' ? 'cluster' : (await registry.lookup(v.from))?.label ?? v.from, kind: v.kind })
+    for (const v of allow ? [] : node.via.slice(0, 3)) via.push({ label: v.kind === 'community' ? 'cluster' : (await registry.lookup(v.from))?.label ?? v.from, kind: v.kind })
     items.push({ iri, label: info.label, href: info.href, facet: info.facet, facetLabel: info.facetLabel, score: Math.round(node.score * 1000) / 1000, hops: node.hops, seed: node.seed, via, text })
   }
   const kept = new Set(items.map(i => i.iri))
