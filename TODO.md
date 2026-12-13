@@ -46,7 +46,9 @@ Added 2026-12-12. A priority project: index it more thoroughly than usual.
       `elfquake` (103: docs, code map, scripts, history); 38 cited sources bookmarked; project
       with 15 tasks from docs/next-actions.md. Left: link the key docs to the project once the
       app is rebuilt; data the collectors gathered may be on an old drive (a task)
-- [ ] Earlier material from the expired elfquake.org and elfquake.wordpress.com: look for
+- [x] Earlier material from the expired elfquake.org and elfquake.wordpress.com: look for
+      (2026-12-13: the blog isn't gone after all: loaded from WordPress.com's API,
+      `--wordpress-com`, 50 posts and pages, Archive `elfquake-blog`)
       (elfquake.org: done 2026-12-12 from the server's 2024 checkout, Archive `elfquake-org`)
       (2026-12-12: elfquake.org has one capture, the 2024 front page. The blog has ~30 posts
       2016–2023 in the Wayback Machine; `archive-load.js elfquake-blog --wayback
