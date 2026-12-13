@@ -41,14 +41,14 @@ export function oneAtATime (max) {
 
 export function registerPublicRoutes (router, { services, registry, providers, sites }) {
   const local = providers.filter(p => !p.remote)
-  const allow = publicFilter(sites)
+  const allow = publicFilter(sites.map(s => s.site))
   const queue = oneAtATime(PUBLIC.maxWaiting)
   const state = new Map()
 
   async function ask (question) {
     if (!local.length) return { error: 'No model is running here at the moment, sorry.', sources: [] }
     const retrieval = await retrieve(question, { registry, related: services.related, links: services.links, topics: services.topics, hashtags: services.hashtags, config: CONFIG, facet: 'archive', allow })
-    const sources = publicSources(retrieval.items)
+    const sources = publicSources(retrieval.items, sites)
     if (!sources.length) return { answer: 'I don\'t think I\'ve written about that, or at least nothing I can find.', sources, by: null }
     const reply = await answer({ providers: local, state, question, retrieval, system: PUBLIC_VOICE })
     if (reply.error) {

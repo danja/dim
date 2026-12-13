@@ -1,4 +1,5 @@
 import { ASK_CONFIG } from '../../config/preferences.js'
+import { linkFor } from '../common/links/wayback.js'
 
 /**
  * The public Ask's voice and scope. The voice is docs/danify.md (level 2,
@@ -26,12 +27,12 @@ Voice:
 - Avoid: delve, dive into, leverage, utilize, robust, seamless, powerful, comprehensive, streamline, empower, unlock, game-changer, landscape, ecosystem, journey, crucial, "it's worth noting", "in today's", "let's explore", "I hope this helps", "Great question".
 - Shorter is better. Stop when the content stops.`
 
-/** The sites of the public collections, from the Archive config. */
+/** The public collections' sites, and their wayback dates if gone, from the Archive config. → [{ site, wayback }] */
 export function publicSites (collections, ids = ASK_CONFIG.public.collections) {
   const byId = new Map(collections.map(c => [c.id, c]))
   const missing = ids.filter(id => !byId.get(id)?.site)
   if (missing.length) throw new Error(`ASK_CONFIG.public.collections: no Archive collection with a site: ${missing.join(', ')}`)
-  return ids.map(id => byId.get(id).site)
+  return ids.map(id => ({ site: byId.get(id).site, wayback: byId.get(id).wayback ?? null }))
 }
 
 /** May this IRI be shown publicly? http and https count as the same site. */
@@ -41,7 +42,11 @@ export function publicFilter (sites) {
   return iri => prefixes.some(p => bare(iri).startsWith(p))
 }
 
-/** The address to link a source to: the original, on https where the site has it. */
-export function publicLink (iri) {
-  return String(iri).replace(/^http:\/\/danny\.ayers\.name\//, 'https://danny.ayers.name/')
+/**
+ * The address to link a source to: the original, on https where the site
+ * has it, or the Internet Archive's copy if its site is gone (`sites`, as
+ * publicSites gives them).
+ */
+export function publicLink (iri, sites = []) {
+  return linkFor(String(iri).replace(/^http:\/\/danny\.ayers\.name\//, 'https://danny.ayers.name/'), sites)
 }

@@ -145,3 +145,13 @@ endpoint (DIM's `SPARQL_URL_BASE`, user and password; dataset
 `config/preferences.js`: how long the posts are held in memory before the
 store is read again (10). A collection whose store can't be read shows its
 error on `/archive/` and `/health`; nothing else fails.
+
+A collection whose site is gone gets `"wayback": "<date>"` (YYYY, YYYY-MM or
+YYYY-MM-DD). Links to that site then go to the Internet Archive's copy: on a
+post's page ("Where it was published", and links inside the post that don't
+open a loaded post) the copy nearest the post's date; on the collection's
+and the Archive's pages, and in the public Ask's sources, the copy nearest
+the `wayback` date. Pick a date from before the domain lapsed: the newest
+copy may be the next owner's page. Set for `dannyayers` (2010; the domain
+now redirects to an unrelated site) and `elfquake-org` (2024; it no longer
+answers), 2026-12-13.
