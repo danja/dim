@@ -18,9 +18,15 @@ const STOP = new Set(('a an and are as at be but by can could did do does for fr
 /** The words that carry the query, or all of them if every one is common. */
 export function contentWords (words) {
   const kept = words.filter(w => !STOP.has(w))
-  // Matching is by substring, so "synth" finds "synths" but not the reverse: drop a plural s.
-  return (kept.length ? kept : words).map(w => w.length > 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w)
+  return kept.length ? kept : words
 }
+
+/**
+ * Matching is by substring, so "synth" finds "synths" but not the reverse:
+ * a plural also matches its singular, but only as a fallback that ranks
+ * lower ("transmissions" is a different project from "transmission").
+ */
+export const singular = w => w.length > 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w
 
 export function createArchiveFacet ({ collections }) {
   if (!collections?.length) throw new Error('The archive needs at least one collection (a BlogArchive)')
@@ -119,11 +125,13 @@ export function createArchiveFacet ({ collections }) {
       for (const p of await all()) {
         const title = p.title.toLowerCase()
         const body = p.body.toLowerCase()
-        const titled = words.filter(w => title.includes(w)).length
-        const matched = words.filter(w => title.includes(w) || body.includes(w)).length
-        if (matched >= need) hits.push({ p, inTitle: titled === words.length, matched, titled })
+        const has = w => title.includes(w) || body.includes(w)
+        const exact = words.filter(has).length
+        const matched = words.filter(w => has(w) || has(singular(w))).length
+        const titled = words.filter(w => title.includes(w)).length // exact only: a singular in the title mustn't outrank the word itself
+        if (matched >= need) hits.push({ p, inTitle: titled === words.length, matched, exact, titled })
       }
-      hits.sort((x, y) => (y.inTitle - x.inTitle) || (y.matched - x.matched) || (y.titled - x.titled) || (y.p.date ?? '').localeCompare(x.p.date ?? ''))
+      hits.sort((x, y) => (y.inTitle - x.inTitle) || (y.matched - x.matched) || (y.exact - x.exact) || (y.titled - x.titled) || (y.p.date ?? '').localeCompare(x.p.date ?? ''))
       return hits.slice(0, limit).map(({ p }) => ({ ...entry(p), snippet: snippet(p.body, words) }))
     }
   }
