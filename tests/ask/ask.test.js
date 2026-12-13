@@ -131,7 +131,15 @@ describe('askProviders', () => {
 
 describe('rendering', () => {
   it('escapes everything and links only citations that exist', () => {
-    expect(answerHtml('See <b>[1]</b> and [7]', 2, 3)).toBe('See &lt;b&gt;<a class="cite" href="#src-2-1">[1]</a>&lt;/b&gt; and [7]')
+    const cited = answerHtml('See <b>[1]</b> and [7]', 2, 3)
+    expect(cited).toContain('&lt;b&gt;<a class="cite" href="#src-2-1">[1]</a>&lt;/b&gt; and [7]')
+    expect(cited).not.toContain('<b>')
+    // Markdown renders; a citation inside a link's address is left alone.
+    const md = answerHtml('## Heading\n\n- **bold** [2]\n- [site](https://x.org/[1])', 1, 3)
+    expect(md).toContain('<h2')
+    expect(md).toContain('<strong>bold</strong> <a class="cite" href="#src-1-2">[2]</a>')
+    expect(md).toContain('href="https://x.org/[1]"')
+    expect(answerHtml('<script>alert(1)</script>', 1, 1)).not.toContain('<script>')
     const html = renderTurn({ n: 1, question: '<i>q</i>', retrieval, answer: { text: 'ok [1]' }, changes: ['hops=1'], unknown: ['bogus'] })
     expect(html).toContain('&lt;i&gt;q&lt;/i&gt;')
     expect(html).toContain('Synth &lt;DIY&gt;')
