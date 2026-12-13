@@ -35,11 +35,14 @@ export function publicSites (collections, ids = ASK_CONFIG.public.collections) {
   return ids.map(id => ({ id, label: byId.get(id).label ?? id, site: byId.get(id).site, wayback: byId.get(id).wayback ?? null }))
 }
 
-/** May this IRI be shown publicly? http and https count as the same site. */
-export function publicFilter (sites) {
+/**
+ * May this IRI be shown publicly? It must be under one of the sites (http
+ * and https alike) and contain none of `exclude` (ASK_CONFIG.public.exclude).
+ */
+export function publicFilter (sites, exclude = ASK_CONFIG.public.exclude) {
   const bare = u => String(u).replace(/^https?:\/\//, '')
   const prefixes = sites.map(bare)
-  return iri => prefixes.some(p => bare(iri).startsWith(p))
+  return iri => prefixes.some(p => bare(iri).startsWith(p)) && !exclude.some(x => String(iri).includes(x))
 }
 
 /**

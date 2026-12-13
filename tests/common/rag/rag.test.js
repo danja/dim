@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { expand } from '../../../src/common/rag/expand.js'
-import { retrieve } from '../../../src/common/rag/retrieve.js'
+import { retrieve, readable } from '../../../src/common/rag/retrieve.js'
 import { tune } from '../../../src/common/rag/options.js'
 import { detectCommunities } from '../../../src/common/rag/detect.js'
 import { buildCommunities } from '../../../src/common/rag/buildCommunities.js'
@@ -173,5 +173,12 @@ describe('retrieve with communities', () => {
     expect(on.communities[0]).toMatchObject({ id: 'k1', summary: 'About things' })
     expect(on.items.map(i => i.iri).sort()).toEqual([a, c, d].sort())
     expect(on.items.find(i => i.iri === c).via).toEqual([{ label: 'cluster', kind: 'community' }])
+  })
+})
+
+describe('readable passages', () => {
+  it('drops images and link addresses, keeping the link text', () => {
+    expect(readable('Intro.\n\n![pic](https://x.org/a.jpg)\n\n\n\nSee [the post](https://x.org/p) and [home](/).')).toBe('Intro.\n\nSee the post and home.')
+    expect(readable('[[wiki]] and [n](#x) stay')).toBe('[[wiki]] and [n](#x) stay')
   })
 })

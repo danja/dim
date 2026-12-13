@@ -19,6 +19,13 @@ posts it used.
 - **Answers** with local models only (`remote: false` in `ASK_PROVIDERS`), so
   a visitor's question never leaves the two machines. No history, nothing
   stored; the request log (`LOG_REQUESTS`) has the path, not the question.
+- **Leaves out** items whose IRI contains one of `ASK_CONFIG.public.exclude`
+  (`/docs/danify.md`: the voice guide names most projects, so it matched
+  every question).
+- **Reads more of each source** than the owner's Ask (1,200 characters, 6,000
+  in all), with images and link addresses dropped first, for both Asks
+  (`readable` in `src/common/rag/retrieve.js`): a post's point is often past
+  its first paragraph.
 - **One question at a time** (the model is one CPU), `maxWaiting` (2) queued,
   the rest get "busy" (503). Questions are cut at 500 characters.
 
@@ -90,7 +97,13 @@ same public material as a graph. Nodes are Archive items, coloured by
 collection; edges are links between them (solid), nearest by meaning
 (dashed) and shared small topics (dotted), each kind switchable. It starts
 from a search (`?q=`) or, without one, from the hubs in
-`ASK_CONFIG.public.graph.hubs`. Clicking a node opens it in a panel and asks
+`ASK_CONFIG.public.graph.hubs`. A search also gets a written answer, shown
+first, above the graph: a question is asked as it is, a few words as "What
+have I written about …?". The page's script fetches it from the public Ask
+(so the strict limit applies: never built into the graph page, whose limit
+is looser); without JS it's a link to the Ask form, filled in. The answer's
+sources are ringed in the graph, and added to it if they weren't there.
+Clicking a node opens it in a panel and asks
 for its neighbours, which join the drawing; "Ask about this" sends
 "Tell me about "<title>"" to the public Ask and shows the answer there.
 

@@ -127,7 +127,12 @@ export const ASK_CONFIG = {
   // when everything in it may be shown to anyone.
   public: {
     collections: ['blog', 'dannyayers', 'elfquake', 'downspout', 'repos', 'elfquake-blog', 'elfquake-org', 'hyperdata-blog'],
-    retrieval: { limit: 6, charBudget: 3000, passageChars: 600, seeds: 24 },
+    // More text per source than the owner's Ask: the local model answers in seconds,
+    // and a post's key detail is often past its first paragraph.
+    retrieval: { limit: 6, charBudget: 6000, passageChars: 1200, seeds: 24 },
+    // Public, but not material: an item whose IRI contains one of these is left out
+    // (the voice guide names most projects, so it matched everything).
+    exclude: ['/docs/danify.md'],
     maxQuestion: 500,
     maxWaiting: 2, // questions queued behind the one being answered; more get "busy" (the model is one CPU)
     // The public graph (/ask/public/graph/): where it starts without a search, and how much it shows.

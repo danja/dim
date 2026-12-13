@@ -13,6 +13,11 @@ const KINDS = { link: 'links to', similar: 'similar to', topic: 'same topic as' 
 
 export const askHref = title => `../?q=${encodeURIComponent(`Tell me about "${title}"`)}`
 
+const ASKS = /\?\s*$|^(what|how|why|when|where|who|which|is|are|was|were|do|does|did|can|could|should|would|have|has|tell|explain|describe|compare)\b/i
+
+/** A search as a question for Ask: a question stays one; words become "What have I written about …?" */
+export const questionFor = q => ASKS.test(q.trim()) ? q.trim() : `What have I written about ${q.trim()}?`
+
 function item (n, edges, byIri) {
   const meta = [n.collection?.label, n.date].filter(Boolean).join(' · ')
   const out = edges.filter(e => e.from === n.iri && byIri.has(e.to))
@@ -23,6 +28,13 @@ function item (n, edges, byIri) {
     }).join('')}</ul>`
     : ''}</li>`
 }
+
+// A search's written answer comes first. graph.js fetches it from the
+// public Ask (whose rate limit is the strict one); without JS, a link to it.
+const answerSection = question => `<section id="answer" class="reply" aria-labelledby="answer-h" data-question="${esc(question)}">
+<h2 id="answer-h">${esc(question)}</h2>
+<div class="answer" aria-live="polite"><p><a href="${esc(`../?q=${encodeURIComponent(question)}`)}">Get a written answer</a> (it takes a minute or so).</p></div>
+</section>`
 
 /** graph: { query, nodes, edges } from graphData.start. */
 export function renderGraphPage ({ graph, error = null }) {
@@ -44,11 +56,12 @@ export function renderGraphPage ({ graph, error = null }) {
 <h1>${TITLE}</h1>
 <p class="note">My blog posts, old blogs and project docs, and what connects them: links between them, similar subjects, shared topics. Click a node to open it up and see its neighbours. <a href="../">Ask a question</a> instead, or see <a href="https://github.com/danja/dim">DIM</a>, which this runs on.</p>
 <form method="get" action="./" class="find">
-<label for="gq">Start from</label>
-<input id="gq" name="q" type="search" value="${esc(graph.query ?? '')}" maxlength="200" placeholder="e.g. seismometer, SPARQL, Postcraft">
-<button>Show</button>
+<label for="gq">A question, or a few words to start from</label>
+<input id="gq" name="q" type="search" value="${esc(graph.query ?? '')}" maxlength="200" placeholder="e.g. How did the jam jar seismometer work?">
+<button>Go</button>
 </form>
 ${error ? `<p class="problem" role="alert">${esc(error)}</p>` : ''}
+${graph.query && seeds.length ? answerSection(questionFor(graph.query)) : ''}
 <div id="graph" class="graph" hidden>
 <canvas id="canvas" aria-hidden="true"></canvas>
 <div class="controls">

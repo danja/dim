@@ -119,7 +119,15 @@ export function createView (canvas, { onSelect }) {
       ctx.lineWidth = n === selected ? 3 : 1
       ctx.strokeStyle = n === selected ? colours.text : colours.bg
       ctx.stroke()
-      if (n === selected || n.seed || n.expanded || view.scale > 1.3) {
+      if (n.cited) {
+        // Cited by the answer: a ring around it.
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, r + 4, 0, Math.PI * 2)
+        ctx.lineWidth = 2
+        ctx.strokeStyle = colours.accent
+        ctx.stroke()
+      }
+      if (n === selected || n.seed || n.cited || n.expanded || view.scale > 1.3) {
         const label = n.title.length > 40 ? `${n.title.slice(0, 38)}…` : n.title
         ctx.fillStyle = colours.text
         ctx.strokeStyle = colours.bg
@@ -198,6 +206,7 @@ export function createView (canvas, { onSelect }) {
     select,
     fit,
     has: iri => nodes.has(iri),
+    mark (iris) { for (const iri of iris) if (nodes.has(iri)) nodes.get(iri).cited = true; draw() },
     get: iri => nodes.get(iri),
     zoom: f => zoomTo(view.scale * f),
     setKind (kind, on) { if (on) kinds.add(kind); else kinds.delete(kind); heat(0.3) }
