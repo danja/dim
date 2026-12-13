@@ -66,7 +66,7 @@ describe('public Ask', () => {
     expect(res.status).toBe(200)
     const out = await res.json()
     expect(out.answer).toContain('Postcraft builds this blog')
-    expect(out.sources).toEqual([{ n: 1, title: 'Postcraft', url: 'https://danny.ayers.name/entries/2024-12-20_postcraft' }])
+    expect(out.sources).toEqual([{ n: 1, title: 'Postcraft', url: 'https://danny.ayers.name/entries/2024-12-20_postcraft', iri: 'http://danny.ayers.name/entries/2024-12-20_postcraft' }])
     const sent = JSON.stringify(seen[0])
     expect(sent).toContain('static site builder')
     expect(sent).not.toContain('PRIVATE')
@@ -118,6 +118,7 @@ describe('public scope', () => {
     expect(allow('http://github.com/danja/elfquake/blob/main/README.md')).toBe(true)
     expect(allow('https://github.com/danja/journal/README.md')).toBe(false)
     expect(allow(`${DIM}bookmark/x`)).toBe(false)
+    expect(allow('https://github.com/danja/elfquake/blob/main/docs/danify.md')).toBe(false) // excluded: a style guide
     expect(publicLink('http://danny.ayers.name/a')).toBe('https://danny.ayers.name/a')
     expect(publicLink('http://dannyayers.com/2004/x', [{ site: 'http://dannyayers.com/', wayback: '2010' }])).toBe('https://web.archive.org/web/2010/http://dannyayers.com/2004/x')
   })

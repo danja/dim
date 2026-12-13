@@ -3,6 +3,19 @@ import { searchEverything } from '../search/everything.js'
 import { expand } from './expand.js'
 import { neighbours } from './neighbours.js'
 
+/**
+ * A passage as the model needs it: images and link addresses take a lot of
+ * the character budget and say little, so a post's point can fall past the
+ * cut. Images go, links keep their text, runs of blank lines close up.
+ */
+export function readable (text) {
+  return String(text)
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]+)\]\((?:https?:|\/)[^)]*\)/g, '$1')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 /** The clusters whose summaries are nearest the question, when that option is on and built. */
 async function communityHits (q, { communities, related, config }) {
   if (!config.communities.enabled || !communities || !related) return []
@@ -52,7 +65,7 @@ export async function retrieve (q, { registry, related = null, links = null, top
     if (items.length >= config.limit || used >= config.charBudget) break
     const [info, passage] = await Promise.all([registry.lookup(iri), registry.passage(iri)])
     if (!info?.href || !info.facet || !passage) continue // a topic, a gone resource, or a facet with no text
-    const text = passage.text.trim().slice(0, Math.min(config.passageChars, config.charBudget - used))
+    const text = readable(passage.text).slice(0, Math.min(config.passageChars, config.charBudget - used))
     used += text.length
     const via = []
     for (const v of allow ? [] : node.via.slice(0, 3)) via.push({ label: v.kind === 'community' ? 'cluster' : (await registry.lookup(v.from))?.label ?? v.from, kind: v.kind })

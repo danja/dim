@@ -4,17 +4,12 @@
 // public Ask about it. Without this script the page is a plain list.
 
 import { createView } from './layout.js'
+import { el, answerInto } from './answer.js'
 
 const box = document.querySelector('#graph')
 const panel = document.querySelector('#panel')
 const list = document.querySelector('#list')
 const raw = document.querySelector('#graph-data')
-
-const el = (tag, props = {}, ...children) => {
-  const node = Object.assign(document.createElement(tag), props)
-  node.append(...children.filter(c => c != null))
-  return node
-}
 
 function start () {
   const graph = JSON.parse(raw.textContent)
@@ -82,32 +77,34 @@ function start () {
 
   async function ask (n, out, button) {
     button.disabled = true
-    out.replaceChildren(el('p', { className: 'meta', textContent: 'Thinking… (up to a minute or two)' }))
-    try {
-      const response = await fetch('../', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ q: `Tell me about "${n.title}"` })
-      })
-      const type = response.headers.get('content-type') ?? ''
-      if (!type.includes('json')) throw new Error(response.status === 429 ? 'Too many questions a minute: try again shortly.' : 'The answering machine is asleep at the moment.')
-      const result = await response.json()
-      if (result.error) throw new Error(result.error)
-      // Plain text, paragraph by paragraph: never the answer as HTML.
-      out.replaceChildren(...result.answer.split(/\n{2,}/).map(p => el('p', { textContent: p.replace(/[*_#`]/g, '') })))
-      if (result.sources.length) {
-        out.append(el('p', { className: 'meta', textContent: 'From:' }), el('ol', {}, ...result.sources.map(s => el('li', {}, el('a', { href: s.url, textContent: s.title })))))
-      }
-    } catch (error) {
-      out.replaceChildren(el('p', { className: 'problem', textContent: error.message }))
-    } finally {
-      button.disabled = false
+    const result = await answerInto(out, `Tell me about "${n.title}"`)
+    button.disabled = false
+    if (result) cite(result.sources, n.iri)
+  }
+
+  // An answer's sources: marked in the graph, and added to it (near `near`) if they aren't there yet.
+  async function cite (sources, near = null) {
+    const iris = sources.map(s => s.iri).filter(Boolean)
+    for (const iri of iris.filter(i => !view.has(i))) {
+      const response = await fetch(`node.json?iri=${encodeURIComponent(iri)}`, { headers: { Accept: 'application/json' } }).catch(() => null)
+      if (!response?.ok) continue
+      const part = await response.json()
+      view.add([part.node], part.edges.filter(e => view.has(e.to)), near)
+      listItem(part.node)
     }
+    view.mark(iris)
   }
 
   view.add(graph.nodes, graph.edges)
   for (const n of graph.nodes.filter(x => x.seed)) listItem(n)
   setTimeout(() => view.fit(), 1500)
+
+  // A search gets a written answer first, above the graph.
+  const answer = document.querySelector('#answer')
+  if (answer?.dataset.question) {
+    const out = answer.querySelector('.answer')
+    answerInto(out, answer.dataset.question).then(result => result && cite(result.sources))
+  }
 
   for (const input of box.querySelectorAll('input[name="kind"]')) input.addEventListener('change', () => view.setKind(input.value, input.checked))
   for (const button of box.querySelectorAll('[data-zoom]')) {

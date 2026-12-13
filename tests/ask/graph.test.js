@@ -3,6 +3,7 @@ import { createServer } from '../../src/server.js'
 import Auth from '../../src/common/http/auth.js'
 import { createAskFacet } from '../../src/ask/index.js'
 import { createGraphData } from '../../src/ask/graph/graphData.js'
+import { questionFor, renderGraphPage } from '../../src/ask/graph/page.js'
 
 const DIM = 'http://purl.org/stuff/dim/'
 const A = 'http://danny.ayers.name/entries/2024-12-20_postcraft'
@@ -75,6 +76,24 @@ const listen = async server => {
   return server.address().port
 }
 
+describe('the written answer before the graph', () => {
+  it('asks a question as it is, and a few words as "what have I written about"', () => {
+    expect(questionFor('How did the jam jar seismometer work')).toBe('How did the jam jar seismometer work')
+    expect(questionFor('seismometer ')).toBe('What have I written about seismometer?')
+    expect(questionFor('postcraft?')).toBe('postcraft?')
+  })
+
+  it('comes before the graph for a search with results, and not otherwise', () => {
+    const node = { iri: A, title: 'Postcraft', url: 'https://danny.ayers.name/x', seed: true }
+    const page = renderGraphPage({ graph: { query: 'postcraft', nodes: [node], edges: [] } })
+    expect(page).toContain('data-question="What have I written about postcraft?"')
+    expect(page.indexOf('id="answer"')).toBeLessThan(page.indexOf('id="graph"'))
+    expect(page).toContain(`href="../?q=${encodeURIComponent('What have I written about postcraft?')}"`)
+    expect(renderGraphPage({ graph: { query: null, nodes: [node], edges: [] } })).not.toContain('id="answer"')
+    expect(renderGraphPage({ graph: { query: 'zzz', nodes: [], edges: [] } })).not.toContain('id="answer"')
+  })
+})
+
 describe('public graph routes', () => {
   async function app () {
     const archive = { id: 'archive', label: 'Archive', types: {}, routes () {}, find: async () => [{ iri: A, label: 'Postcraft', href: '/a' }], lookup: registry.lookup, passage: registry.passage, lookupUrl: url => registry.iriFromUrl(url) }
@@ -96,7 +115,7 @@ describe('public graph routes', () => {
     const node = await (await fetch(`${base}/ask/public/graph/node.json?iri=${encodeURIComponent(A)}`)).json()
     expect(node.node.title).toBe('Postcraft')
     expect((await fetch(`${base}/ask/public/graph/node.json?iri=${encodeURIComponent(SECRET)}`)).status).toBe(404)
-    for (const [file, type] of [['graph.js', 'javascript'], ['layout.js', 'javascript'], ['pointers.js', 'javascript'], ['graph.css', 'css']]) {
+    for (const [file, type] of [['graph.js', 'javascript'], ['layout.js', 'javascript'], ['pointers.js', 'javascript'], ['answer.js', 'javascript'], ['graph.css', 'css']]) {
       expect((await fetch(`${base}/ask/public/graph/${file}`)).headers.get('content-type')).toContain(type)
     }
     expect((await (await fetch(`${base}/ask/public/graph/graph.json?q=postcraft`)).json()).nodes.length).toBeGreaterThan(0)

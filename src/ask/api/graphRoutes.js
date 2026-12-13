@@ -18,6 +18,7 @@ const ASSETS = {
   'graph.js': ['text/javascript; charset=utf-8', asset('graph.js')],
   'layout.js': ['text/javascript; charset=utf-8', asset('layout.js')],
   'pointers.js': ['text/javascript; charset=utf-8', asset('pointers.js')],
+  'answer.js': ['text/javascript; charset=utf-8', asset('answer.js')],
   'graph.css': ['text/css; charset=utf-8', asset('graph.css')]
 }
 const HUBS_FOR_MS = 10 * 60000
