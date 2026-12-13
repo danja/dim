@@ -1,5 +1,7 @@
 # dim — Danny's Information Manager
 
+**[Ask my notes](https://danny.ayers.name/ask/)**
+
 A knowledgebase and toolset over a shared core built from a SPARQL store and an
 embedding index. Adapted from
 [plugin-universe](https://github.com/danja/plugin-universe): the same Fuseki +
