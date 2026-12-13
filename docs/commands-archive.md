@@ -69,7 +69,16 @@ Each run replaces the collection's graph. The collection must be in
   is its page, and `….md.md` its Markdown.
 - **makesite** (`src/archive/sources/makesite.js`): `YYYY-MM-DD-slug.md`
   files with `<!-- title: … -->`; published at `<site><slug>/`.
-- **A lost WordPress blog** (`--wayback <host>`; `src/archive/sources/wayback.js`,
+- **A blog still on WordPress.com** (`--wordpress-com <host>`;
+  `src/archive/sources/wordpressApi.js`): every published post and page,
+  from WordPress.com's public API (no key, 100 a request), with categories
+  and tags appended. Same post addresses as `--wayback`. Loaded this way:
+  `elfquake-blog`, 50 posts and pages, 2016–2023 (2026-12-13).
+
+  ```sh
+  node bin/archive-load.js elfquake-blog --wordpress-com elfquake.wordpress.com
+  ```
+- **A lost WordPress blog** (`--wayback <host>`; for one that is no longer up; `src/archive/sources/wayback.js`,
   `wordpress.js`): the HTML pages the Wayback Machine holds for the host,
   each fetched as first served (no toolbar, links as they were), one every
   4 s, waiting when it answers 429 or 503. Pages are kept in

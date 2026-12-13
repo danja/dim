@@ -12,6 +12,7 @@ import { readRepoDocs } from '../src/archive/sources/gitDocs.js'
 import { readRepoMap } from '../src/archive/sources/gitRepoMap.js'
 import { waybackPages } from '../src/archive/sources/wayback.js'
 import { fromWordpressPages } from '../src/archive/sources/wordpress.js'
+import { wordpressComPosts } from '../src/archive/sources/wordpressApi.js'
 import { readPostcraftSite } from '../src/archive/sources/postcraft.js'
 import { readPluginCatalogue } from '../src/archive/sources/pluginProfiles.js'
 
@@ -25,6 +26,8 @@ import { readPluginCatalogue } from '../src/archive/sources/pluginProfiles.js'
  *   node bin/archive-load.js elfquake --git-repo ~/github/elfquake [--docs README.md,docs] [--package src/elfquake] [--scripts scripts]
  *     a repository: its Markdown docs, a map of its Python package, its scripts and its commit history
  *     [--profiles plugins]: a catalogue page from each plugins/<name>/profile.ttl (downspout)
+ *   node bin/archive-load.js elfquake-blog --wordpress-com elfquake.wordpress.com
+ *     a blog still on WordPress.com, from its public API (posts and pages)
  *   node bin/archive-load.js elfquake-blog --wayback elfquake.wordpress.com
  *     a lost WordPress blog from the Wayback Machine (pages kept in data/cache/wayback/<host>/)
  *   node bin/archive-load.js repos --git-repos ~/github/a,~/github/b
@@ -46,10 +49,11 @@ const makesite = option('--makesite')
 const gitRepo = option('--git-repo')
 const gitRepos = option('--git-repos')
 const wayback = option('--wayback')
+const wordpressCom = option('--wordpress-com')
 const postcraft = option('--postcraft')
 const dryRun = args.includes('--dry-run')
-if (!id || id.startsWith('--') || [knobot, makesite, gitRepo, gitRepos, wayback, postcraft].filter(Boolean).length !== 1) {
-  console.error('Usage: node bin/archive-load.js <collection> (--knobot <dump.zip|dump.n3> | --makesite <content/blog folder> | --git-repo <clone> | --git-repos <clone,clone,…> | --wayback <host> | --postcraft <site folder>) [--dry-run]')
+if (!id || id.startsWith('--') || [knobot, makesite, gitRepo, gitRepos, wayback, wordpressCom, postcraft].filter(Boolean).length !== 1) {
+  console.error('Usage: node bin/archive-load.js <collection> (--knobot <dump.zip|dump.n3> | --makesite <content/blog folder> | --git-repo <clone> | --git-repos <clone,clone,…> | --wayback <host> | --wordpress-com <host> | --postcraft <site folder>) [--dry-run]')
   process.exit(2)
 }
 const home = p => path.resolve(p.replace(/^~(?=\/|$)/, os.homedir()))
@@ -92,6 +96,9 @@ if (knobot) {
 } else if (postcraft) {
   source = home(postcraft)
   posts = readPostcraftSite(source, { site: collection.site })
+} else if (wordpressCom) {
+  source = `https://${wordpressCom}/`
+  posts = (await wordpressComPosts(wordpressCom, { log: line => console.log(`  ${line}`) })).filter(p => p.iri.startsWith(collection.site.replace(/\/+$/, '')))
 } else if (wayback) {
   const cacheDir = path.join(Config.projectRoot, 'data/cache/wayback', wayback.replace(/[^a-z0-9.-]/gi, '_'))
   source = `https://web.archive.org/web/*/${wayback}/*`

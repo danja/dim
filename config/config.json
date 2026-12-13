@@ -93,7 +93,7 @@
       },
       {
         "id": "elfquake-blog",
-        "label": "ELFQuake blog (2016–2023, from the Wayback Machine)",
+        "label": "ELFQuake blog (2016–2023, elfquake.wordpress.com)",
         "site": "https://elfquake.wordpress.com/",
         "graph": "graph:source/elfquake-blog",
         "endpoint": {
