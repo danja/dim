@@ -47,6 +47,7 @@ ${reply}
 <button>Ask</button>
 </form>
 <p class="note">Answers take a while, up to a minute or two.</p>
+<p class="note">This runs on <a href="https://github.com/danja/dim">DIM</a>, my personal information manager: an RDF store, a vector index and a bit of graph RAG.</p>
 </main>
 </body>
 </html>
