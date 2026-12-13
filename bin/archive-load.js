@@ -105,6 +105,11 @@ if (knobot) {
 const years = {}
 for (const p of posts) years[p.created?.slice(0, 4) ?? 'undated'] = (years[p.created?.slice(0, 4) ?? 'undated'] ?? 0) + 1
 console.log(`${posts.length} posts from ${source}: ${Object.entries(years).map(([y, n]) => `${y} ${n}`).join(', ')}`)
+if (!posts.length && !dryRun) {
+  // Replacing would empty the collection: a failed fetch must not do that.
+  console.error(`No posts from ${source}: nothing written, graph:source/${id} left as it was.`)
+  process.exit(1)
+}
 if (dryRun) {
   for (const p of posts) console.log(`  ${p.created?.slice(0, 10) ?? '          '}  ${p.title}  <${p.iri}>`)
   process.exit(0)
