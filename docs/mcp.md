@@ -21,6 +21,15 @@ claude mcp add --transport http --scope user dim http://localhost:4110/mcp \
 Any MCP client that speaks HTTP works the same way. Behind a proxy use the
 `DIM_ORIGIN` address.
 
+From another machine on the tailnet (`tailscale serve` proxies the whole app,
+`/mcp` and the JSON API included; tailnet only, not public), with that
+person's own account token:
+
+```sh
+claude mcp add --transport http --scope user dim https://office.tail3d2e53.ts.net/mcp \
+  --header "Authorization: Bearer <their DIM_TOKEN_…>"
+```
+
 ### An account of its own
 
 Better than the owner's token: give the agent an account (docs/security.md),
