@@ -123,7 +123,7 @@ describe('public scope', () => {
   })
 
   it('takes the sites from the Archive config, and refuses an unknown collection', () => {
-    expect(publicSites([{ id: 'blog', site: 'http://danny.ayers.name/' }, { id: 'old', site: 'http://dannyayers.com/', wayback: '2010' }], ['blog', 'old'])).toEqual([{ site: 'http://danny.ayers.name/', wayback: null }, { site: 'http://dannyayers.com/', wayback: '2010' }])
+    expect(publicSites([{ id: 'blog', site: 'http://danny.ayers.name/' }, { id: 'old', site: 'http://dannyayers.com/', wayback: '2010' }], ['blog', 'old'])).toEqual([{ id: 'blog', label: 'blog', site: 'http://danny.ayers.name/', wayback: null }, { id: 'old', label: 'old', site: 'http://dannyayers.com/', wayback: '2010' }])
     expect(() => publicSites([], ['blog'])).toThrow(/blog/)
   })
 

@@ -18,7 +18,7 @@ function sourceList (sources) {
 }
 
 /** result: null (just the form), or { question, answer, error, sources, by } */
-export function renderPublicAsk ({ result = null, maxQuestion = 500 } = {}) {
+export function renderPublicAsk ({ result = null, maxQuestion = 500, prefill = '' } = {}) {
   const reply = !result
     ? ''
     : result.error
@@ -43,11 +43,11 @@ ${sourceList(result.sources)}
 ${reply}
 <form method="post" action="./">
 <label for="q">Question</label>
-<textarea id="q" name="q" rows="3" required maxlength="${maxQuestion}">${esc(result?.error ? result.question ?? '' : '')}</textarea>
+<textarea id="q" name="q" rows="3" required maxlength="${maxQuestion}">${esc(result?.error ? result.question ?? '' : prefill)}</textarea>
 <button>Ask</button>
 </form>
 <p class="note">Answers take a while, up to a minute or two.</p>
-<p class="note">This runs on <a href="https://github.com/danja/dim">DIM</a>, my personal information manager: an RDF store, a vector index and a bit of graph RAG.</p>
+<p class="note"><a href="graph/">See it as a graph</a>. This runs on <a href="https://github.com/danja/dim">DIM</a>, my personal information manager: an RDF store, a vector index and a bit of graph RAG.</p>
 </main>
 </body>
 </html>

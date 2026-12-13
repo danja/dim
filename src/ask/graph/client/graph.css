@@ -1,0 +1,31 @@
+/* The public graph page (src/ask/graph/page.js), on top of the public Ask's style.css. */
+:root { --c0: #1f77b4; --c1: #d95f02; --c2: #1b9e77; --c3: #7570b3; --c4: #c2185b; --c5: #8c6d1f; --c6: #00838f; --c7: #616161; }
+@media (prefers-color-scheme: dark) {
+  :root { --c0: #6fb1ea; --c1: #f4a261; --c2: #5ed3a8; --c3: #b0a8f0; --c4: #f48fb1; --c5: #d8b45a; --c6: #4dd0e1; --c7: #bdbdbd; }
+}
+main.wide { max-width: 64rem; }
+.find { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; }
+.find label { flex-basis: 100%; margin: 0.5rem 0 0; }
+.find input { flex: 1 1 12rem; min-height: 44px; padding: 0 0.6rem; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+.find button { margin-top: 0; }
+.graph { position: relative; margin: 1rem 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.graph canvas { display: block; width: 100%; height: 60vh; min-height: 320px; touch-action: none; cursor: grab; }
+.controls { position: absolute; top: 0.5rem; right: 0.5rem; display: flex; gap: 0.25rem; }
+.controls button, .panel button, .list button { margin: 0; min-height: 44px; min-width: 44px; padding: 0 0.75rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 0 1rem; margin: 0; padding: 0.25rem 0.75rem 0.5rem; border: 0; border-top: 1px solid var(--line); }
+.legend legend { float: left; margin-right: 0.5rem; padding: 0; font-size: 0.9rem; color: var(--muted); line-height: 44px; }
+.legend label { display: flex; align-items: center; gap: 0.4rem; min-height: 44px; margin: 0; color: var(--text); }
+.legend input { width: 1.2rem; height: 1.2rem; }
+.key { display: inline-block; width: 1.75rem; border-top: 2px solid var(--accent); }
+.key-similar { border-top: 2px dashed var(--muted); }
+.key-topic { border-top: 2px dotted var(--muted); }
+.panel { border-left: 3px solid var(--accent); padding: 0.25rem 0 0.25rem 0.9rem; margin: 1rem 0; overflow-wrap: anywhere; }
+.panel h2 { margin-top: 0.25rem; }
+.panel .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.panel .actions a { display: inline-flex; align-items: center; min-height: 44px; }
+.panel button.quiet { color: var(--text); background: transparent; border: 1px solid var(--line); }
+.list ul { padding-left: 1.25rem; }
+.list li { margin: 0.4rem 0; }
+.list li > a { display: inline-block; min-height: 44px; padding-top: 0.6rem; }
+.list .meta { color: var(--muted); font-size: 0.85rem; }
+.list button.open { min-height: 44px; font-size: 0.9rem; }

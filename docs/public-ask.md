@@ -82,3 +82,65 @@ replaces DIM's own "busy" page (503) with this one.
 
 Rate limit: 4 questions a minute per address, a burst of 3; more get 429.
 DIM's queue is the second line of defence.
+
+## The graph
+
+`/ask/public/graph/` (behind nginx: `danny.ayers.name/ask/graph/`) draws the
+same public material as a graph. Nodes are Archive items, coloured by
+collection; edges are links between them (solid), nearest by meaning
+(dashed) and shared small topics (dotted), each kind switchable. It starts
+from a search (`?q=`) or, without one, from the hubs in
+`ASK_CONFIG.public.graph.hubs`. Clicking a node opens it in a panel and asks
+for its neighbours, which join the drawing; "Ask about this" sends
+"Tell me about "<title>"" to the public Ask and shows the answer there.
+
+Without JS the page is a list: the start nodes, their neighbours, links to
+the originals and an "Ask about this" link (the public Ask's form, filled
+in from `?q=`). The canvas is hidden from screen readers; the list is the
+accessible way in, and "Open in graph" on each item does what a click does.
+
+| | |
+|---|---|
+| `GET /ask/public/graph/?q=` | the page, with the start graph as a JSON data block |
+| `GET …/graph.json?q=` | the start graph: `{ query, nodes, edges }` |
+| `GET …/node.json?iri=` | one node and its neighbours: `{ node, nodes, edges }`; 404 for anything not public |
+| `GET …/graph.js`, `layout.js`, `pointers.js`, `graph.css` | the page's files (no library) |
+
+A node is `{ iri, title, collection: { id, label }, date, url, snippet }`
+(`url`: the original, or its Internet Archive copy for a gone site); an
+edge `{ from, to, kind, label?, score? }`. No model is used: the graph needs
+the indexes only (an embedding per opened node, cached), so it can take
+more requests than Ask. The landing graph is kept for 10 minutes.
+
+### nginx
+
+The `/ask/` block allows 4 requests a minute, right for questions but too
+few for clicking around a graph. Give the graph its own block, with its own
+zone; nginx picks the longer prefix, so questions ("Ask about this" posts
+to `/ask/`) keep the strict limit.
+
+In `/etc/nginx/conf.d/dim-ask.conf`, beside the first zone:
+
+```nginx
+limit_req_zone $binary_remote_addr zone=dimgraph:1m rate=60r/m;
+```
+
+In the danny.ayers.name `server` block, beside `location /ask/`:
+
+```nginx
+    location /ask/graph/ {
+        limit_req zone=dimgraph burst=30 nodelay;
+        limit_req_status 429;
+        limit_except GET { deny all; }
+        proxy_pass https://100.120.187.27/ask/public/graph/;   # office on the tailnet
+        proxy_set_header Host office.tail3d2e53.ts.net;
+        proxy_ssl_server_name on;
+        proxy_ssl_name office.tail3d2e53.ts.net;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 60s;
+        proxy_intercept_errors on;
+        error_page 502 503 504 /ask-asleep.html;
+    }
+```
+
+Then `sudo nginx -t && sudo systemctl reload nginx`.
