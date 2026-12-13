@@ -70,6 +70,9 @@ overrides `general`. General questions show the model's limits more than
 questions about your notes do: a hosted model in `ASK_PROVIDERS` (below)
 answers them better than a small local one.
 
+A public Ask, with no login, searching only public material and answering in
+Danny's voice, is at `/ask/public/`: see `docs/public-ask.md`.
+
 Ask retrieves less than `/context.json` by default (6 items, 600 characters
 each; `ASK_CONFIG.retrieval`) because the model must read it all: a CPU-only
 Ollama takes about a second per ten prompt tokens.

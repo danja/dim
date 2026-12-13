@@ -44,10 +44,10 @@ export function historyMessages (history, { turns = ASK_CONFIG.historyTurns, cha
  * `state` (a Map kept by the caller) carries that between questions.
  * → { text, by: 'name/model' } or { error }
  */
-export async function answer ({ providers = [], state = new Map(), question, retrieval, history = [], mode = 'notes', fetchFn = fetch, now = () => Date.now() }) {
+export async function answer ({ providers = [], state = new Map(), question, retrieval, history = [], mode = 'notes', system = null, fetchFn = fetch, now = () => Date.now() }) {
   if (!providers.length) return { error: 'No model is configured: set OLLAMA_URL or LLAMACPP_URL, or ASK_PROVIDERS with a key (see .env.example).' }
   const m = modeOf(mode)
-  const messages = [{ role: 'system', content: SYSTEMS[m] }, ...historyMessages(history), { role: 'user', content: userMessage(question, retrieval, m) }]
+  const messages = [{ role: 'system', content: system ?? SYSTEMS[m] }, ...historyMessages(history), { role: 'user', content: userMessage(question, retrieval, m) }]
   const tried = []
   const usable = () => providers.filter(p => !state.get(p.name)?.dropped)
   let candidates = usable().filter(p => (state.get(p.name)?.coolUntil ?? 0) <= now())

@@ -13,6 +13,15 @@ import { tokenise } from '../common/search/LexicalIndex.js'
 const FORGES = new Set(['github.com', 'gitlab.com', 'codeberg.org', 'bitbucket.org'])
 const hostOf = s => { try { return new URL(s).host } catch { return null } }
 
+const STOP = new Set(('a an and are as at be but by can could did do does for from had has have how i if in is it its me my of on or so than that the their them then there these they this to was we were what when where which who why will with would you your about any some tell know whats write wrote written writing blog blogged blogs post posts posted say said talk talked mention mentioned anything something thing things ever').split(' '))
+
+/** The words that carry the query, or all of them if every one is common. */
+export function contentWords (words) {
+  const kept = words.filter(w => !STOP.has(w))
+  // Matching is by substring, so "synth" finds "synths" but not the reverse: drop a plural s.
+  return (kept.length ? kept : words).map(w => w.length > 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w)
+}
+
 export function createArchiveFacet ({ collections }) {
   if (!collections?.length) throw new Error('The archive needs at least one collection (a BlogArchive)')
   const entry = p => ({ iri: p.iri, label: p.title, href: postPath(p) })
@@ -94,20 +103,27 @@ export function createArchiveFacet ({ collections }) {
         .map(p => ({ label: `Wrote “${p.title}” (${labelOf(p)})`, href: postPath(p) }))
     },
 
-    /** Every query word in the title or text; title matches first, then newest. */
+    /**
+     * Most query words in the title or text (all, for one or two): all in the
+     * title first, then by words matched, words in the title, newest.
+     * Question words ("what", "did", "you") are dropped first, unless that
+     * leaves nothing: a question asked in a sentence would otherwise match
+     * only long pages that happen to hold all of them (Ask sends sentences).
+     */
     async find (q, { limit = 10 } = {}) {
-      const words = tokenise(q)
+      const words = contentWords(tokenise(q))
       if (!words.length) return []
+      // Most of the words must be there (all of one or two); more is better.
+      const need = words.length <= 2 ? words.length : Math.ceil(words.length * 0.6)
       const hits = []
       for (const p of await all()) {
         const title = p.title.toLowerCase()
-        if (!words.every(w => title.includes(w))) {
-          const body = p.body.toLowerCase()
-          if (!words.every(w => title.includes(w) || body.includes(w))) continue
-          hits.push({ p, inTitle: false })
-        } else hits.push({ p, inTitle: true })
+        const body = p.body.toLowerCase()
+        const titled = words.filter(w => title.includes(w)).length
+        const matched = words.filter(w => title.includes(w) || body.includes(w)).length
+        if (matched >= need) hits.push({ p, inTitle: titled === words.length, matched, titled })
       }
-      hits.sort((x, y) => (y.inTitle - x.inTitle) || (y.p.date ?? '').localeCompare(x.p.date ?? ''))
+      hits.sort((x, y) => (y.inTitle - x.inTitle) || (y.matched - x.matched) || (y.titled - x.titled) || (y.p.date ?? '').localeCompare(x.p.date ?? ''))
       return hits.slice(0, limit).map(({ p }) => ({ ...entry(p), snippet: snippet(p.body, words) }))
     }
   }
