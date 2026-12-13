@@ -52,7 +52,7 @@ export function createRouter ({ facets, config = null, defaultFacet = null, proj
  * the manifest, the service worker), health checks, and the public Ask
  * (which searches only public material).
  */
-export const PUBLIC_PATHS = /^\/(login|logout|health|static\/.*|ns\/.*|squirt\/(manifest\.webmanifest|sw\.js|offline)|ask\/public(\/style\.css)?)$/
+export const PUBLIC_PATHS = /^\/(login|logout|health|static\/.*|ns\/.*|squirt\/(manifest\.webmanifest|sw\.js|offline)|ask\/public(\/style\.css|\/graph(\/(graph\.json|node\.json|graph\.js|layout\.js|pointers\.js|graph\.css))?)?)$/
 
 function wantsHtml (request) {
   return request.method === 'GET' && /text\/html/.test(request.headers.accept ?? '')

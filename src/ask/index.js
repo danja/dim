@@ -1,5 +1,6 @@
 import { registerRoutes } from './api/routes.js'
 import { registerPublicRoutes } from './api/publicRoutes.js'
+import { registerGraphRoutes } from './api/graphRoutes.js'
 
 /**
  * Ask — a chat over graph retrieval (src/common/rag): each question finds
@@ -18,7 +19,10 @@ export function createAskFacet ({ providers = [], publicSites = [] } = {}) {
 
     routes (router, ctx) {
       registerRoutes(router, { ...ctx, providers })
-      if (publicSites.length) registerPublicRoutes(router, { ...ctx, providers, sites: publicSites })
+      if (publicSites.length) {
+        registerPublicRoutes(router, { ...ctx, providers, sites: publicSites })
+        registerGraphRoutes(router, { ...ctx, sites: publicSites })
+      }
     },
 
     async health () {

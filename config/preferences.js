@@ -129,7 +129,22 @@ export const ASK_CONFIG = {
     collections: ['blog', 'dannyayers', 'elfquake', 'downspout', 'repos', 'elfquake-blog', 'elfquake-org', 'hyperdata-blog'],
     retrieval: { limit: 6, charBudget: 3000, passageChars: 600, seeds: 24 },
     maxQuestion: 500,
-    maxWaiting: 2 // questions queued behind the one being answered; more get "busy" (the model is one CPU)
+    maxWaiting: 2, // questions queued behind the one being answered; more get "busy" (the model is one CPU)
+    // The public graph (/ask/public/graph/): where it starts without a search, and how much it shows.
+    graph: {
+      hubs: ['ELFQuake', 'Postcraft', 'Transmissions', 'modular synth', 'semantic web', 'seismometer'],
+      limits: {
+        seeds: 8, // start nodes for a search
+        perSeed: 4, // neighbours drawn with each start node
+        links: 12, // per node, of each kind
+        similar: 6,
+        topic: 6,
+        topicMembers: 30, // a bigger topic is too general to draw
+        minScore: 0.55,
+        snippet: 320, // characters of text in a node's panel
+        waitMs: 8000 // longest wait for an embedding
+      }
+    }
   }
 }
 

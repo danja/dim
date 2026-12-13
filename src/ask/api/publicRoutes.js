@@ -62,8 +62,10 @@ export function registerPublicRoutes (router, { services, registry, providers, s
 
   router.get('/ask/public', ({ response, url }) => {
     // Relative links (style.css, the form's ./) need the trailing slash.
-    if (!url.pathname.endsWith('/')) return redirect(response, 301, `${url.pathname}/`)
-    return sendHtml(response, 200, renderPublicAsk({ maxQuestion: PUBLIC.maxQuestion }))
+    if (!url.pathname.endsWith('/')) return redirect(response, 301, `${url.pathname}/${url.search}`)
+    // ?q= fills the box (the graph's "Ask about this" links, without JS).
+    const q = String(url.searchParams.get('q') ?? '').slice(0, PUBLIC.maxQuestion)
+    return sendHtml(response, 200, renderPublicAsk({ maxQuestion: PUBLIC.maxQuestion, prefill: q }))
   })
 
   router.add(['POST'], '/ask/public', async ({ request, response }) => {
