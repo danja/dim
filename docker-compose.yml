@@ -173,6 +173,7 @@ services:
       # DIM_ACCOUNTS needs its DIM_TOKEN_<ID> line here too, or DIM won't start.
       DIM_ACCOUNTS: ${DIM_ACCOUNTS:-}
       DIM_TOKEN_CLAUDE: ${DIM_TOKEN_CLAUDE:-}
+      DIM_TOKEN_DANBRI: ${DIM_TOKEN_DANBRI:-}
       # Optional remote LLM for --summariser remote (see .env.example).
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
