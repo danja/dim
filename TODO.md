@@ -51,7 +51,10 @@ Added 2026-12-12. A priority project: index it more thoroughly than usual.
       (2026-12-12: elfquake.org has one capture, the 2024 front page. The blog has ~30 posts
       2016–2023 in the Wayback Machine; `archive-load.js elfquake-blog --wayback
       elfquake.wordpress.com` is ready, but the Wayback Machine was rate-limiting this machine
-      after the dead-link lookups: run it again later)
+      after the dead-link lookups: run it again later. 2026-12-13: still 429 for every page
+      fetched from Node, though single curl requests get through; not worked around (that
+      would be evading the limit). Options for Danny: wait a few days and retry, or save the
+      ~50 pages from a browser into data/cache/wayback/elfquake.wordpress.com/ and load those)
       Wayback Machine snapshots (and a WordPress export, if one survives anywhere), and load
       the posts as Archive collections, tagged `elfquake`
 - [ ] Links worth bookmarking from Twitter, @danja (elfquake and in general). The API is paid,
