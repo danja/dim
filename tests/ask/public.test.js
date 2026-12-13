@@ -86,6 +86,7 @@ describe('public Ask', () => {
     expect(page).toContain('<form method="post" action="./">')
     expect(page).toContain('href="style.css"')
     expect(page).not.toContain('/login')
+    expect(page).toContain('<a href="https://github.com/danja/dim">DIM</a>')
     const css = await fetch(`${base}/ask/public/style.css`)
     expect(css.headers.get('content-type')).toContain('text/css')
 
