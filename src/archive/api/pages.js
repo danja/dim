@@ -2,6 +2,7 @@ import { esc } from '../../common/http/respond.js'
 import { renderPage } from '../../common/ui/layout.js'
 import { renderMarkdown } from '../../common/ui/markdown.js'
 import { renderRelated } from '../../common/ui/relatedPanel.js'
+import { linkFor, waybackUrl } from '../../common/links/wayback.js'
 
 /** Archive pages: the collections, one collection by year, and one post. */
 
@@ -29,6 +30,10 @@ export function yearsOf (posts) {
 
 // Posts look like DIM's own blog posts (blog.css: .post, .post-body).
 const page = (title, body, { tabs, session }) => renderPage({ title, tabs, active: 'archive', session, body, head: '<link rel="stylesheet" href="/static/css/blog.css">' })
+// A gone site's address goes to its archived copy, and says so.
+const siteLink = c => c.wayback
+  ? `<a href="${esc(waybackUrl(c.site, c.wayback))}">${esc(c.site)}</a> (gone: Internet Archive copy)`
+  : `<a href="${esc(c.site)}">${esc(c.site)}</a>`
 const notice = c => c.error ? `<p class="notice">This collection's store can't be read: ${esc(c.error)}</p>` : ''
 const postItem = p => `<li><a href="${esc(postPath(p))}">${esc(p.title)}</a> <small class="meta">${esc(p.date ?? '')}${p.folder ? ` · ${esc(p.folder)}` : ''}</small></li>`
 
@@ -37,7 +42,7 @@ export function renderIndex ({ collections, tabs, session }) {
     const span = c.years.filter(y => y.year !== 'undated').map(y => y.year)
     return `<li class="card">
 <h2><a href="/archive/${esc(c.id)}/">${esc(c.label)}</a></h2>
-<p class="meta">${c.posts} posts${span.length ? ` · ${esc(span[span.length - 1])}–${esc(span[0])}` : ''} · <a href="${esc(c.site)}">${esc(c.site)}</a></p>
+<p class="meta">${c.posts} posts${span.length ? ` · ${esc(span[span.length - 1])}–${esc(span[0])}` : ''} · ${siteLink(c)}</p>
 ${notice(c)}${c.latest.length ? `<ul>${c.latest.map(postItem).join('')}</ul>` : ''}
 </li>`
   }
@@ -53,7 +58,7 @@ export function renderCollection ({ collection, total, years, year, posts, tabs,
     : `<a href="/archive/${esc(collection.id)}/?year=${encodeURIComponent(y)}">${esc(y)} <small>(${list.length})</small></a>`).join(' ')
   const body = `<nav class="crumbs" aria-label="Breadcrumbs"><a href="/archive/">Archive</a></nav>
 <h1>${esc(collection.label)}</h1>
-<p class="meta">${total} posts · <a href="${esc(collection.site)}">${esc(collection.site)}</a></p>
+<p class="meta">${total} posts · ${siteLink(collection)}</p>
 ${notice(collection)}
 ${years.length
     ? `<nav class="archive-years" aria-label="Years"><p>${yearLinks}</p></nav>
@@ -66,15 +71,19 @@ ${years.length
 /** here: post IRI → its page in DIM; links to those (anchors dropped) are sent there. */
 export function renderPost ({ post, collection, related, here = new Map(), tabs, session }) {
   const root = collection.site.replace(/^(https?:\/\/[^/]+).*$/, '$1')
+  const gone = [collection]
   const html = renderMarkdown(post.body, { localHref: h => root + h })
     .replace(/href="([^"#]+)(#[^"]*)?"/g, (all, href, anchor) => {
       const local = here.get(href.replace(/&amp;/g, '&'))
-      return local ? `href="${local}"` : all
+      if (local) return `href="${local}"`
+      // A link into a gone site goes to its archived copy, as of this post.
+      const out = linkFor(href.replace(/&amp;/g, '&'), gone, post.date)
+      return out === href.replace(/&amp;/g, '&') ? all : `href="${esc(out)}${anchor ?? ''}"`
     })
   const body = `<nav class="crumbs" aria-label="Breadcrumbs"><a href="/archive/">Archive</a> · <a href="/archive/${esc(collection.id)}/?year=${encodeURIComponent(post.date?.slice(0, 4) ?? 'undated')}">${esc(collection.label)}</a></nav>
 <article class="post">
 <h1>${esc(post.title)}</h1>
-<p class="meta">${esc([post.date, post.folder].filter(Boolean).join(' · '))} · <a href="${esc(post.iri)}">Where it was published</a></p>
+<p class="meta">${esc([post.date, post.folder].filter(Boolean).join(' · '))} · <a href="${esc(linkFor(post.iri, gone, post.date))}">${collection.wayback ? 'Where it was published (Internet Archive copy: the site is gone)' : 'Where it was published'}</a></p>
 <div class="post-body">${html}</div>
 </article>
 ${renderRelated(related)}`

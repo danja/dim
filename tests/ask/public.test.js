@@ -52,7 +52,7 @@ async function app ({ remote = false, privateReads = true } = {}) {
   })
   const port = await listen(model)
   const provider = { name: 'ollama', kind: 'ollama', baseUrl: `http://localhost:${port}`, model: 'qwen', maxTokens: 100, remote }
-  const facets = [notes, archive, createAskFacet({ providers: [provider], publicSites: ['http://danny.ayers.name/'] })]
+  const facets = [notes, archive, createAskFacet({ providers: [provider], publicSites: [{ site: 'http://danny.ayers.name/', wayback: null }] })]
   const base = `http://localhost:${await listen(createServer({ facets, defaultFacet: 'notes', services: { auth: new Auth({ token: TOKEN, privateReads }) } }))}`
   return { base, seen }
 }
@@ -118,10 +118,11 @@ describe('public scope', () => {
     expect(allow('https://github.com/danja/journal/README.md')).toBe(false)
     expect(allow(`${DIM}bookmark/x`)).toBe(false)
     expect(publicLink('http://danny.ayers.name/a')).toBe('https://danny.ayers.name/a')
+    expect(publicLink('http://dannyayers.com/2004/x', [{ site: 'http://dannyayers.com/', wayback: '2010' }])).toBe('https://web.archive.org/web/2010/http://dannyayers.com/2004/x')
   })
 
   it('takes the sites from the Archive config, and refuses an unknown collection', () => {
-    expect(publicSites([{ id: 'blog', site: 'http://danny.ayers.name/' }], ['blog'])).toEqual(['http://danny.ayers.name/'])
+    expect(publicSites([{ id: 'blog', site: 'http://danny.ayers.name/' }, { id: 'old', site: 'http://dannyayers.com/', wayback: '2010' }], ['blog', 'old'])).toEqual([{ site: 'http://danny.ayers.name/', wayback: null }, { site: 'http://dannyayers.com/', wayback: '2010' }])
     expect(() => publicSites([], ['blog'])).toThrow(/blog/)
   })
 

@@ -59,12 +59,14 @@ export class BlogArchive {
    * id: the collection, in its pages' paths (/archive/<id>/…). client: a
    * SPARQLClient for the dataset it's in. graph: the graph its posts are in.
    * site: the IRI prefix of its posts (http://danny.ayers.name/).
+   * wayback: set when the site is gone: links to it go to the Internet
+   * Archive's copy nearest this date (src/common/links/wayback.js).
    */
-  constructor ({ id, client, graph, site, label, cacheMinutes, queries = new QueryService(), now = () => Date.now() }) {
+  constructor ({ id, client, graph, site, label, cacheMinutes, wayback = null, queries = new QueryService(), now = () => Date.now() }) {
     for (const [k, v] of Object.entries({ id, client, graph, site, label, cacheMinutes })) {
       if (v == null || v === '') throw new Error(`BlogArchive needs ${k}`)
     }
-    Object.assign(this, { id, client, graph, site, label, cacheMs: cacheMinutes * 60000, queries, now })
+    Object.assign(this, { id, client, graph, site, label, wayback, cacheMs: cacheMinutes * 60000, queries, now })
     this.cache = null
     this.error = null
   }

@@ -54,6 +54,6 @@ ${reply}
 }
 
 /** Retrieved items → the numbered public sources. */
-export function publicSources (items) {
-  return items.map((item, i) => ({ n: i + 1, title: item.label, url: publicLink(item.iri) }))
+export function publicSources (items, sites = []) {
+  return items.map((item, i) => ({ n: i + 1, title: item.label, url: publicLink(item.iri, sites) }))
 }

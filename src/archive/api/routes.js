@@ -14,7 +14,7 @@ const brief = ({ body, ...p }) => p
 const ID = '([a-z0-9][a-z0-9-]*)'
 
 export function registerRoutes (router, { collections, tabs, services, registry }) {
-  const about = c => ({ id: c.id, label: c.label, site: c.site, error: c.error })
+  const about = c => ({ id: c.id, label: c.label, site: c.site, wayback: c.wayback ?? null, error: c.error })
   const found = id => {
     const c = collections.find(x => x.id === id)
     if (!c) throw Object.assign(new Error('No such collection'), { status: 404 })
