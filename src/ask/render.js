@@ -1,12 +1,18 @@
 import { esc } from '../common/http/respond.js'
 import { renderPage } from '../common/ui/layout.js'
 import { formFields } from '../common/http/write.js'
+import { renderMarkdown } from '../common/ui/markdown.js'
 
 /** Ask pages: the transcript of turns and the question form. */
 
-/** Escape an answer and turn [n] into links to that turn's sources. */
+/**
+ * An answer as HTML: its Markdown rendered safely (models write headings,
+ * lists and bold; raw HTML stays text), and [n] turned into links to that
+ * turn's sources. Only text between tags is touched, never an attribute.
+ */
 export function answerHtml (text, turn, count) {
-  return esc(text).replace(/\[(\d{1,2})\]/g, (whole, n) => Number(n) >= 1 && Number(n) <= count ? `<a class="cite" href="#src-${turn}-${n}">[${n}]</a>` : whole)
+  const cite = s => s.replace(/\[(\d{1,2})\]/g, (whole, n) => Number(n) >= 1 && Number(n) <= count ? `<a class="cite" href="#src-${turn}-${n}">[${n}]</a>` : whole)
+  return renderMarkdown(String(text), { titleHref: null }).replace(/>([^<]+)</g, (whole, between) => `>${cite(between)}<`)
 }
 
 function sourceItem (item, i, turn) {
@@ -25,7 +31,7 @@ export function renderTurn ({ n, question, retrieval, answer, by = null, mode = 
     ? '<p class="meta">Retrieval only: no answer was asked for.</p>'
     : answer.error
       ? `<p class="problem" role="alert">${esc(answer.error)}</p>`
-      : `<p class="answer">${answerHtml(answer.text, n, items.length)}</p>`
+      : `<div class="answer">${answerHtml(answer.text, n, items.length)}</div>`
   const whose = mode === 'general' ? ' · general knowledge' : mode === 'mixed' ? ' · notes and general knowledge' : ''
   const head = `<article class="turn" id="turn-${n}">
 <p class="q"><span class="who">You</span>${esc(question)}</p>

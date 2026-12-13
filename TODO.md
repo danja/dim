@@ -18,6 +18,10 @@ Not added: three "make it easy to remove tasks" tasks, now done by the Archive b
 
 ## Graph RAG follow-ups
 
+- [ ] `ingest.js --embed-only` uses too much memory: to find the bookmarks without a vector it
+      loads every document's full text and builds the word index (SearchService.loadDocuments).
+      It was OOM-killed at 930 MB with the server in the same 1.5 GB container (2026-12-12);
+      a query for IRIs and the text composeText needs would do
 - [ ] Judge `bin/ask.js` on 10–20 real questions; tune `RAG_CONFIG`
 - [x] Hashtag edges in expansion (shared `#tags` through the links graph)
 - [x] Similarity edges and community summaries, as options (`docs/rag.md`)

@@ -7,7 +7,10 @@
 .turn .q { background: var(--surface); white-space: pre-wrap; }
 .turn .a { border-left: 3px solid var(--accent); }
 .turn .a p { margin: 0; }
-.answer { white-space: pre-wrap; }
+.answer p, .answer ul, .answer ol { margin: 0.5rem 0; }
+.answer > :first-child { margin-top: 0; }
+.answer > :last-child { margin-bottom: 0; }
+.answer h1, .answer h2, .answer h3 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
 .problem { color: var(--bad); }
 .cite { display: inline-flex; align-items: center; min-height: 24px; }
 .pending { color: var(--muted); }
