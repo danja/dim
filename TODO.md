@@ -54,7 +54,7 @@ Added 2026-12-12. A priority project: index it more thoroughly than usual.
       after the dead-link lookups: run it again later. 2026-12-13: still 429 for every page
       fetched from Node, though single curl requests get through; not worked around (that
       would be evading the limit). Options for Danny: wait a few days and retry, or save the
-      ~50 pages from a browser into data/cache/wayback/elfquake.wordpress.com/ and load those)
+      ~50 pages from a browser into a folder, and add a way to load saved pages (not built))
       Wayback Machine snapshots (and a WordPress export, if one survives anywhere), and load
       the posts as Archive collections, tagged `elfquake`
 - [ ] Links worth bookmarking from Twitter, @danja (elfquake and in general). The API is paid,
