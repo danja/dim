@@ -1,0 +1,6 @@
+# Every outline node's title and parent, to rebuild the path above a bookmark.
+SELECT ?node ?title ?parent
+WHERE {
+  ?node a dim:OutlineNode ; dcterms:title ?title .
+  OPTIONAL { ?node dim:partOf ?parent }
+}

@@ -1,6 +1,8 @@
 # Intent: why something was saved or written
 
-A proposal (2026-12-14), not built yet. DIM knows what things *are*
+A proposal (2026-12-14), partly built: the vocabulary, the rule pass and a
+trial of the model pass (`docs/commands-gnamgnam.md`). See "Where it's
+got to" at the end. DIM knows what things *are*
 (summaries, keywords, topics, embeddings); it hardly knows why Danny cared:
 the project a link was for, the question it answered, whether it was a
 tool to try or something to cite. That is what makes a bookmark useful
@@ -65,20 +67,21 @@ source, and can be accepted or rejected, so it's a resource of its own
 (an n-ary relation), not one triple:
 
 ```turtle
-<http://purl.org/stuff/dim/interest/i3f9a…> a dim:Interest ;
+<http://purl.org/stuff/dim/interest/3f9a…> a dim:Interest ;
     dim:interestIn   <http://purl.org/stuff/dim/bookmark/github-com-…> ;
-    dim:purpose      dim:forProject ;              # a concept in dim:intent-kinds
+    dim:purpose      dim:intent-forProject ;       # a concept in dim:intent-kinds
     dim:towards      <http://purl.org/stuff/dim/project/t5f37d2885500> ;   # ELFQuake
     dim:reason       "A seismometer design to compare with the jam jar one." ;
     dim:evidence     <http://purl.org/stuff/dim/node/n8d2d…> ;   # the outline node, post or task it rests on
     dim:confidence   0.8 ;
-    dim:status       dim:proposed ;                # proposed | accepted | rejected
+    dim:inferredBy   "rules-v1" ;
+    dim:interestStatus "proposed" ;                # proposed | accepted | rejected
     dct:date         "2017-01-14"^^xsd:date ;      # when the interest held, not when it was inferred
     prov:wasGeneratedBy <http://purl.org/stuff/dim/run/intent-2026-12-14> .
 ```
 
-- **Where:** a derived graph, `graph:derived/intent` (kind derived,
-  licence: Danny's, provenance: the run), apart from what Danny asserted.
+- **Where:** a derived graph, `graph:alignment/intent` (licence
+  personal-data, provenance: the run), apart from what Danny asserted.
   Accepting one writes the plain, asserted triple through `Repository`
   (SHACL-checked, change-logged) into `graph:facet/links`:
   `<bookmark> dim:servesProject <project>` or `dim:purpose`, and marks the
@@ -159,3 +162,30 @@ rejected, it isn't worth running.
 3. The model pass on a sample of 50 Inbox and Delicious bookmarks, reviewed
    by Danny: a precision figure before going further.
 4. The review queue, then use in Ask, the graph and the advisor.
+
+## Where it's got to (2026-12-14)
+
+- **Vocabulary and shape** in `vocabs/`: `dim:Interest`, `dim:intent-kinds`.
+  An interest must name evidence (an IRI, or text such as "tag: to-learn").
+  As built, interests have no date (`dct:date`) and no `prov:` run yet;
+  `dim:inferredBy` names the method.
+- **Rules** (`bin/intent.js`): 943 interests on 831 of 8,299 bookmarks
+  (10%): for a project 401 (Seki 192, ELFQuake 82, the Fluent proposal 29,
+  Salzburg 23, the Web Platform book 23), to try 178, personal 136,
+  reference 123, inspiration 39, to learn 34, to cite 32. Written to
+  `graph:alignment/intent`. The other 90% are in the Inbox (3,940), saved on
+  Delicious (2,408) or from Instagram (764), whose headings say nothing.
+  A finding: Farelo's 42 "someday" projects are mostly to-do lines imported
+  from the outline, so the outermost linked project is the one taken.
+- **Model trial** (`bin/intent-model.js`, llama.cpp `qwen4`, about a second
+  each): 50 of the 4,512 summarised bookmarks the rules missed; all 50
+  replies were usable: to learn 12, read later 10, reference 9, personal 7,
+  to try 5, to evaluate 4, inspiration 2, to cite 1; a project for only 4.
+  The kinds look plausible; the reasons often just restate what the page is
+  ("an article about X, saved to read"), the expected weakness. Danny
+  marks `data/intent-review.md` (not in git); the share marked right
+  decides whether to run it on the rest and write the results.
+- **Not yet:** the review queue in DIM, accepted interests written as
+  asserted triples, motivation from posts (pass 3), and use in Ask, the
+  graph and the advisor.
+

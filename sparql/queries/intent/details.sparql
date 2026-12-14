@@ -1,0 +1,10 @@
+# What the model is shown about some bookmarks (label, address, summary,
+# outline context, tags). One row per bookmark and tag.
+SELECT ?bookmark ?label ?url ?summary ?context ?tag
+WHERE {
+  VALUES ?bookmark { ${bookmarks} }
+  ?bookmark rdfs:label ?label ; dim:url ?url .
+  OPTIONAL { ?bookmark dim:summary ?summary }
+  OPTIONAL { ?bookmark dim:context ?context }
+  OPTIONAL { ?bookmark dim:tag ?tag }
+}

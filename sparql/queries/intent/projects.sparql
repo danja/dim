@@ -1,0 +1,7 @@
+# Projects with their titles and status, and the outline nodes linked to them.
+SELECT ?project ?title ?state ?node
+WHERE {
+  ?project a dim:Project ; dcterms:title ?title .
+  OPTIONAL { ?project dim:projectStatus ?state }
+  OPTIONAL { ?project dim:resource ?node . ?node a dim:OutlineNode }
+}

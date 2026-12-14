@@ -177,3 +177,48 @@ export const RELATED_CONFIG = {
   // Embedding requests themselves allow far longer, for a model still loading.
   pageWaitMs: 4000
 }
+
+/**
+ * Intent rules (bin/intent.js, docs/intent.md): what an outline heading or a
+ * tag says about why a bookmark was saved. Patterns are case-insensitive.
+ *
+ * - projectHeadings: a top-level heading whose children are projects; the
+ *   child heading is what the bookmark was for.
+ * - headings: a heading anywhere above the bookmark that says what kind of
+ *   reason it was; the deepest match wins. `project` names a Farelo project
+ *   by title, when the heading says which.
+ * - tags: the same, from the bookmark's own tags.
+ */
+export const INTENT_CONFIG = {
+  method: 'rules-v1',
+  projectHeadings: ['^software projects$', '^writing projects$', '^real-world projects$', '^farelo$', '^\\*\\*finished/retired\\*\\*$'],
+  headings: [
+    { match: '^cited in elfquake', purpose: 'toCite', project: 'ELFQuake', confidence: 0.95 },
+    { match: '^references?$|^reference\\b', purpose: 'reference', confidence: 0.8 },
+    { match: '\\btodo\\b|^to ?do$', purpose: 'toTry', confidence: 0.7 },
+    { match: 'to read up|\\blearn\\b', purpose: 'toLearn', confidence: 0.8 },
+    { match: '\\bideas?\\b', purpose: 'inspiration', confidence: 0.7 },
+    { match: '^(music|synth|lockpicking|ham radio|treadmill)$', purpose: 'personal', confidence: 0.7 }
+  ],
+  tags: [
+    { tag: 'elfquake', purpose: 'forProject', project: 'ELFQuake', confidence: 0.85 },
+    { tag: 'data-source', purpose: 'reference', confidence: 0.7 },
+    { tag: 'to-learn', purpose: 'toLearn', confidence: 0.85 },
+    { tag: 'tutorial', purpose: 'toLearn', confidence: 0.7 },
+    { tag: 'todo', purpose: 'toTry', confidence: 0.7 },
+    { tag: 'fork', purpose: 'toTry', confidence: 0.5 },
+    { tag: 'music-room', purpose: 'personal', confidence: 0.8 },
+    { tag: 'music', purpose: 'personal', confidence: 0.6 }
+  ],
+  // A project heading alone: material for that project.
+  projectConfidence: 0.75,
+  // The model pass (bin/intent-model.js) may also name these, current work the
+  // store has a document for; and never these, to-do items imported as projects.
+  modelProjects: [
+    { title: 'Transmissions', iri: 'https://github.com/danja/transmissions/blob/main/README.md', note: 'RDF-configured pipeline framework, JavaScript' },
+    { title: 'Transmission', iri: 'https://github.com/danja/transmission/blob/main/README.md', note: 'generative audio workstation, VST3 plugins, MIDI' },
+    { title: 'Downspout', iri: 'https://github.com/danja/downspout/blob/main/README.md', note: 'generative music plugins' },
+    { title: 'Postcraft', iri: 'http://danny.ayers.name/entries/2024-12-20_postcraft', note: 'static site builder for his blog' }
+  ],
+  notCandidates: ['^refactoring$', '^implement ', '^pick another', '^toblog$', '^app ideas', '^fun stuff$']
+}

@@ -270,3 +270,48 @@ dim:embeddingModel a owl:DatatypeProperty ; rdfs:range xsd:string .
 dim:embeddingDimension a owl:DatatypeProperty ; rdfs:range xsd:integer .
 dim:embeddedAtTime a owl:DatatypeProperty ; rdfs:range xsd:dateTime .
 dim:composedTextHash a owl:DatatypeProperty ; rdfs:range xsd:string .
+
+## Intent (docs/intent.md): why Danny saved or wrote something. An interest
+## is its own resource (an n-ary relation): what it's in, the kind of
+## reason, what it's towards, the evidence, and how sure. Derived ones live
+## in graph:alignment/intent; they are suggestions until accepted.
+dim:Interest a owl:Class ; rdfs:label "Interest" ;
+    rdfs:comment "Why something mattered to Danny, at a time: a purpose, perhaps towards a project, with evidence." .
+dim:interestIn a owl:ObjectProperty ; rdfs:domain dim:Interest ;
+    rdfs:comment "The bookmark, post or other item the interest is in." .
+dim:purpose a owl:ObjectProperty ; rdfs:domain dim:Interest ; rdfs:range skos:Concept ;
+    rdfs:comment "The kind of reason: a concept in dim:intent-kinds." .
+dim:towards a owl:ObjectProperty ; rdfs:domain dim:Interest ;
+    rdfs:comment "What it was for: a project, outline heading, task or post DIM already has. Never an IRI a model made up." .
+dim:reason a owl:DatatypeProperty ; rdfs:domain dim:Interest ; rdfs:range xsd:string ;
+    rdfs:comment "The reason in a sentence, at most 200 characters." .
+dim:evidence a owl:ObjectProperty ; rdfs:domain dim:Interest ;
+    rdfs:comment "What the interest was inferred from: an outline heading, a tag, a post." .
+dim:evidenceText a owl:DatatypeProperty ; rdfs:domain dim:Interest ; rdfs:range xsd:string ;
+    rdfs:comment "Evidence that has no IRI of its own, e.g. a tag: \"tag: to-learn\"." .
+dim:confidence a owl:DatatypeProperty ; rdfs:domain dim:Interest ; rdfs:range xsd:decimal ;
+    rdfs:comment "0 to 1: how sure the method was." .
+dim:inferredBy a owl:DatatypeProperty ; rdfs:domain dim:Interest ; rdfs:range xsd:string ;
+    rdfs:comment "How it was found: rules-v1, or a model id." .
+dim:interestStatus a owl:DatatypeProperty ; rdfs:domain dim:Interest ; rdfs:range xsd:string ;
+    rdfs:comment "proposed, accepted or rejected." .
+
+dim:intent-kinds a skos:ConceptScheme ; skos:prefLabel "Kinds of interest" .
+dim:intent-forProject a skos:Concept ; skos:inScheme dim:intent-kinds ; skos:prefLabel "for a project" ;
+    skos:definition "Material for a project: software, writing, a real-world one." .
+dim:intent-toLearn a skos:Concept ; skos:inScheme dim:intent-kinds ; skos:prefLabel "to learn" ;
+    skos:definition "To understand a subject: a tutorial, background." .
+dim:intent-toTry a skos:Concept ; skos:inScheme dim:intent-kinds ; skos:prefLabel "to try" ;
+    skos:definition "A tool, library or technique to try out, or a thing to do." .
+dim:intent-toEvaluate a skos:Concept ; skos:inScheme dim:intent-kinds ; skos:prefLabel "to evaluate" ;
+    skos:definition "A candidate to compare with others." .
+dim:intent-reference a skos:Concept ; skos:inScheme dim:intent-kinds ; skos:prefLabel "reference" ;
+    skos:definition "To look something up again: a spec, a datasheet, a manual." .
+dim:intent-toCite a skos:Concept ; skos:inScheme dim:intent-kinds ; skos:prefLabel "to cite" ;
+    skos:definition "Evidence or an argument to point to in writing." .
+dim:intent-inspiration a skos:Concept ; skos:inScheme dim:intent-kinds ; skos:prefLabel "inspiration" ;
+    skos:definition "An idea, a design, something to make something like." .
+dim:intent-readLater a skos:Concept ; skos:inScheme dim:intent-kinds ; skos:prefLabel "read later" ;
+    skos:definition "Not read yet; no purpose known beyond that." .
+dim:intent-personal a skos:Concept ; skos:inScheme dim:intent-kinds ; skos:prefLabel "personal" ;
+    skos:definition "Life rather than work: music, hobbies, the dog, the village." .

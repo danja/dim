@@ -386,3 +386,17 @@ dim:SourceGraphShape a sh:NodeShape ;
         sh:minCount 1 ; sh:maxCount 1 ;
         sh:datatype xsd:dateTime ;
     ] .
+
+## Intent (docs/intent.md).
+dim:InterestShape a sh:NodeShape ;
+    sh:targetClass dim:Interest ;
+    sh:property [ sh:path dim:interestIn ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:message "An interest is in one item." ] ;
+    sh:property [ sh:path dim:purpose ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:pattern "^http://purl.org/stuff/dim/intent-" ; sh:message "One purpose, from dim:intent-kinds." ] ;
+    sh:property [ sh:path dim:towards ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path dim:reason ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:maxLength 200 ; sh:message "One reason, at most 200 characters." ] ;
+    sh:property [ sh:path dim:evidence ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path dim:evidenceText ; sh:datatype xsd:string ; sh:maxLength 200 ] ;
+    sh:property [ sh:path dim:confidence ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 1 ; sh:message "One confidence, 0 to 1." ] ;
+    sh:property [ sh:path dim:inferredBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path dim:interestStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "proposed" "accepted" "rejected" ) ; sh:message "An interest is proposed, accepted or rejected." ] ;
+    sh:or ( [ sh:path dim:evidence ; sh:minCount 1 ] [ sh:path dim:evidenceText ; sh:minCount 1 ] ) .

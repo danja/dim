@@ -1,0 +1,21 @@
+# Projects a model may name as what a bookmark was for, i.e. projects that
+# aren't "someday", and outline headings the rules already sent five or
+# more bookmarks to (in <graph:alignment/intent>).
+SELECT ?target ?title ?note
+WHERE {
+  {
+    ?target a dim:Project ; dcterms:title ?title ; dim:projectStatus ?state .
+    FILTER (?state != "someday")
+    OPTIONAL { ?target dim:goal ?note }
+  }
+  UNION
+  {
+    SELECT ?target (SAMPLE(?t) AS ?title) WHERE {
+      GRAPH <graph:alignment/intent> { ?i dim:towards ?target }
+      ?target dcterms:title ?t .
+    }
+    GROUP BY ?target
+    HAVING (COUNT(?i) >= 5)
+  }
+}
+ORDER BY ?title

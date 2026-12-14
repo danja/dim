@@ -152,5 +152,6 @@ data/sources/
 data/blog-site/
 data/backups/
 data/sessions.json
+data/intent-review.*
 data/*.lock
 data/*.tmp
