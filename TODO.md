@@ -18,6 +18,9 @@ Not added: three "make it easy to remove tasks" tasks, now done by the Archive b
 
 ## Graph RAG follow-ups
 
+- [ ] Intent: why things were saved or written, as triples (`docs/intent.md`, a proposal).
+      First: vocabulary and shapes, the rule pass over outline paths and attached tasks, then
+      a model pass on 50 bookmarks for Danny to review, before building more
 - [ ] `ingest.js --embed-only` uses too much memory: to find the bookmarks without a vector it
       loads every document's full text and builds the word index (SearchService.loadDocuments).
       It was OOM-killed at 930 MB with the server in the same 1.5 GB container (2026-12-12);
