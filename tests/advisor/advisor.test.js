@@ -92,6 +92,25 @@ describe('Advisor', () => {
     expect((await advisor.related({ iri: 't', title: 'File the tax return' })).map(r => r.iri)).toEqual(['b1'])
   })
 
+  it('offers what was saved for the task\'s project, before what is merely similar', async () => {
+    const { taskStore, advice } = memoryAdvisorStores()
+    const advisor = new Advisor({ tasks: taskStore, advice, now: () => NOW })
+    const asked = []
+    advisor.intent = {
+      async towards (target, { purposes }) {
+        asked.push([target, purposes.includes('toTry')])
+        return target === 'p' ? [{ subject: 'b9', purpose: 'toTry' }, { subject: 'b1', purpose: 'reference' }] : []
+      }
+    }
+    advisor.registry = {
+      async lookup (iri) { return { iri, label: iri, href: `/${iri}`, facet: 'gnamgnam' } },
+      async find () { return [{ facet: 'gnamgnam', label: 'GnamGnam', results: [{ iri: 'b1', label: 'Tax returns guide', href: '/b1' }] }] }
+    }
+    const related = await advisor.related({ iri: 't', title: 'File the tax return', project: 'p' })
+    expect(related.map(r => [r.iri, r.why, r.purpose])).toEqual([['b9', 'saved', 'toTry'], ['b1', 'saved', 'reference']])
+    expect(asked).toEqual([['t', true], ['p', true]])
+  })
+
   it('cleans the context it is given', () => {
     expect(cleanContext({ minutes: '30', context: '@Home' })).toEqual({ minutes: 30, context: '@home' })
     expect(cleanContext({ minutes: '31', context: 'home; drop' })).toEqual({ minutes: null, context: null })

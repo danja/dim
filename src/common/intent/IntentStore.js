@@ -6,13 +6,18 @@ import QueryService from '../store/QueryService.js'
  * The derived interests (docs/intent.md) in memory, with Danny's decisions
  * on them. Decisions go in the bookmarks' own graph (graph:facet/gnamgnam),
  * keyed by the interest's IRI, which is stable across reruns of the passes.
- * Accepting one also writes the plain statements on the bookmark:
- * dim:savedFor <kind> and, if it has one, dim:servesProject <project>.
+ * Accepting one also writes the plain statements on the item:
+ * dim:savedFor <kind> (dim:writtenFor for Danny's own posts) and, if it
+ * has one, dim:servesProject <project>.
  * After bin/intent.js or bin/intent-model.js --write, restart the server.
  */
 
 const { dim } = NAMESPACES
 export const STATUSES = ['accepted', 'rejected', 'proposed']
+export const SOURCES = { rules: 'rules', model: 'model:', writing: 'writing:' }
+const WRITING = new Set(['record', 'explain', 'thinkAloud', 'announce', 'argue'])
+/** May be relied on without asking: accepted, or from the rules (Danny's own filing), not rejected. */
+export const usable = i => i.status === 'accepted' || (i.status === 'proposed' && i.by.startsWith('rules'))
 const kindOf = purpose => String(purpose).replace(`${dim}intent-`, '')
 
 export class IntentStore {
@@ -53,8 +58,15 @@ export class IntentStore {
       bySubject.get(i.subject).push(i)
     }
     for (const list of bySubject.values()) list.sort((a, b) => b.confidence - a.confidence)
+    const byTowards = new Map()
+    for (const i of byIri.values()) {
+      if (!i.towards) continue
+      if (!byTowards.has(i.towards)) byTowards.set(i.towards, [])
+      byTowards.get(i.towards).push(i)
+    }
     this.byIri = byIri
     this.bySubject = bySubject
+    this.byTowards = byTowards
   }
 
   /** An item's interests, the most confident first, rejected ones last. */
@@ -63,13 +75,24 @@ export class IntentStore {
     return [...(this.bySubject.get(subject) ?? [])].sort((a, b) => (a.status === 'rejected') - (b.status === 'rejected'))
   }
 
+  /**
+   * What was saved or written for a project (or heading), that can be relied
+   * on: accepted, or the rules' (Danny's own filing). Accepted first.
+   */
+  async towards (target, { purposes = null } = {}) {
+    await this.ready()
+    return (this.byTowards?.get(target) ?? [])
+      .filter(i => usable(i) && (!purposes || purposes.includes(i.purpose)))
+      .sort((a, b) => (b.status === 'accepted') - (a.status === 'accepted') || b.confidence - a.confidence)
+  }
+
   async get (interestIri) { await this.ready(); return this.byIri.get(interestIri) ?? null }
 
-  /** Undecided interests to review. from: 'rules' | 'model' | null (both); the most confident first. */
+  /** Undecided interests to review. from: a key of SOURCES, or null for all; the most confident first. */
   async queue ({ from = null, purpose = null, limit = 10, offset = 0 } = {}) {
     await this.ready()
     const fits = i => i.status === 'proposed' &&
-      (!from || (from === 'rules' ? i.by.startsWith('rules') : i.by.startsWith('model'))) &&
+      (!from || i.by.startsWith(SOURCES[from])) &&
       (!purpose || i.purpose === purpose)
     const all = [...this.byIri.values()].filter(fits).sort((a, b) => b.confidence - a.confidence || a.iri.localeCompare(b.iri))
     return { total: all.length, items: all.slice(offset, offset + limit) }
@@ -97,7 +120,7 @@ export class IntentStore {
       actor,
       summary: `${status} why saved: ${i.purpose}`
     })
-    const plain = [`${iri(i.subject)} ${iri(p('savedFor'))} ${iri(`${dim}intent-${i.purpose}`)} .`]
+    const plain = [`${iri(i.subject)} ${iri(p(WRITING.has(i.purpose) ? 'writtenFor' : 'savedFor'))} ${iri(`${dim}intent-${i.purpose}`)} .`]
     if (i.towards) plain.push(`${iri(i.subject)} ${iri(p('servesProject'))} ${iri(i.towards)} .`)
     if (status === 'accepted' && i.status !== 'accepted') await this.repository.add({ graph, subject: i.subject, triples: plain, actor, summary: 'saved for' })
     if (status !== 'accepted' && i.status === 'accepted') {

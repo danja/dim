@@ -42,9 +42,11 @@ function feedback ({ item, position, shown, query, session }) {
 </div>`
 }
 
+const SAVED_LABELS = { toTry: 'to try', toEvaluate: 'to evaluate', toLearn: 'to learn', reference: 'for reference', toCite: 'to cite', forProject: 'for this project' }
+
 function relatedList (related) {
   if (!related?.length) return ''
-  return `<div class="related"><h3>To hand</h3><ul>${related.map(r => `<li><a href="${esc(r.href)}">${esc(r.label)}</a> <small class="meta">${esc(r.facetLabel ?? '')}${r.why === 'similar' ? ' · similar' : ''}</small></li>`).join('')}</ul></div>`
+  return `<div class="related"><h3>To hand</h3><ul>${related.map(r => `<li><a href="${esc(r.href)}">${esc(r.label)}</a> <small class="meta">${esc(r.facetLabel ?? '')}${r.why === 'similar' ? ' · similar' : ''}${r.why === 'saved' ? ` · saved ${esc(SAVED_LABELS[r.purpose] ?? 'for this')}` : ''}</small></li>`).join('')}</ul></div>`
 }
 
 function weightsTable (weights, session) {

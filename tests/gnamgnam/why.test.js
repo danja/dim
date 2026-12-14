@@ -12,11 +12,14 @@ const I1 = `${D}interest/aaaa`
 const I2 = `${D}interest/bbbb`
 const I3 = `${D}interest/cccc`
 const PROJECT = `${D}project/seki`
+const I4 = `${D}interest/dddd`
+const POST = 'http://danny.ayers.name/entries/paths'
 
 const ROWS = [
   { interest: I1, in: B1, purpose: `${D}intent-reference`, towards: PROJECT, reason: 'The plugin standard.', confidence: '0.70', by: 'model:qwen4', evidenceText: 'model:qwen4 read: summary' },
   { interest: I2, in: B2, purpose: `${D}intent-toTry`, towards: PROJECT, reason: 'Filed under Software Projects / Seki / TODO.', confidence: '0.70', by: 'rules-v1', evidence: `${D}node/todo` },
-  { interest: I3, in: B2, purpose: `${D}intent-forProject`, towards: PROJECT, reason: 'Filed under Software Projects / Seki.', confidence: '0.90', by: 'rules-v1', evidence: `${D}node/seki` }
+  { interest: I3, in: B2, purpose: `${D}intent-forProject`, towards: PROJECT, reason: 'Filed under Software Projects / Seki.', confidence: '0.90', by: 'rules-v1', evidence: `${D}node/seki` },
+  { interest: I4, in: POST, purpose: `${D}intent-thinkAloud`, reason: 'He wanted to work out how paths resolve.', confidence: '0.60', by: 'writing:qwen4', evidenceText: 'quote: I want to know.' }
 ]
 
 function stubs ({ decisions = [] } = {}) {
@@ -48,10 +51,11 @@ const search = {
 describe('intent store', () => {
   it('queues undecided ones, most confident first, by source and kind', async () => {
     const { intent } = stubs({ decisions: [{ interest: I3, status: 'accepted' }] })
-    expect((await intent.queue()).items.map(i => i.iri)).toEqual([I1, I2])
+    expect((await intent.queue()).items.map(i => i.iri)).toEqual([I1, I2, I4])
+    expect((await intent.queue({ from: 'writing' })).items.map(i => i.iri)).toEqual([I4])
     expect((await intent.queue({ from: 'rules' })).items.map(i => i.iri)).toEqual([I2])
     expect((await intent.queue({ purpose: 'reference' })).total).toBe(1)
-    expect(await intent.counts()).toEqual({ proposed: 2, accepted: 1, rejected: 0, items: 2 })
+    expect(await intent.counts()).toEqual({ proposed: 3, accepted: 1, rejected: 0, items: 3 })
   })
 
   it('accepting writes the decision and the plain statements; undo keeps what another still says', async () => {
@@ -64,6 +68,8 @@ describe('intent store', () => {
     // I3, still accepted, says the same project: only the kind goes.
     expect(calls[3]).toEqual(['remove', expect.objectContaining({ triples: [`<${B2}> <${D}savedFor> <${D}intent-toTry> .`] })])
     await expect(intent.decide(I2, 'maybe', { actor: 'owner' })).rejects.toThrow(/accepted, rejected, proposed/)
+    await intent.decide(I4, 'accepted', { actor: 'owner' })
+    expect(calls.at(-1)[1].triples).toEqual([`<${POST}> <${D}writtenFor> <${D}intent-thinkAloud> .`])
   })
 })
 
@@ -87,7 +93,8 @@ describe('why routes', () => {
     expect(html).toContain('<h1>Why did I save this?</h1>')
     expect(html).toContain('<a href="/gnamgnam/bookmark/lv2-11111111">LV2</a>')
     expect(html).toContain('suggested by a model (qwen4), 70%')
-    expect(html).toContain('3 to go')
+    expect(html).toContain('4 to go')
+    expect(html).toContain('read from the post by a model (qwen4), 60%')
     const json = await (await fetch(`${base}/gnamgnam/why.json?from=rules`)).json()
     expect(json.items.map(i => i.iri)).toEqual([I3, I2])
     const page = await (await fetch(`${base}/gnamgnam/bookmark/meteor-22222222`)).text()

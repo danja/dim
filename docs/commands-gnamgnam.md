@@ -369,6 +369,20 @@ Then restart the server. The model defaults to llama.cpp with `LLAMACPP_MODEL`
 when `LLAMACPP_URL` is set (`--server`, `--model` to choose); about a second
 a bookmark with qwen4 on this machine.
 
+**Why Danny wrote his posts** (pass 3): `bin/intent-posts.js` reads the posts
+on his own sites (`INTENT_CONFIG.writingSites`), keeps those with a sentence
+that gives a reason ("I need…", "prompted by…", "that's why…";
+`src/common/intent/motives.js`), and asks the local model which kind of
+writing it is (a record, to explain, thinking aloud, to announce, to argue),
+for which project, and why, from those sentences. The first such sentence is
+kept as the evidence, and the post's date as when the reason held.
+
+```sh
+node bin/intent-posts.js --dry-run          # how many posts, and some sentences
+node bin/intent-posts.js --all              # → data/intent-posts.jsonl (resumes)
+node bin/intent-posts.js --write            # → graph:alignment/intent-posts
+```
+
 **Reviewing:** `/gnamgnam/why` (linked as "why saved" at the foot of the
 bookmarks page) lists undecided reasons, most confident first, by source
 (outline and tags, or model) and kind: **Right** or **Wrong** each, or "All
@@ -376,9 +390,15 @@ on this page are right". A bookmark's page shows its reasons under "Why
 saved", with Undo. Only the owner decides (`access.js`). A decision is kept
 in graph:facet/gnamgnam as `<interest> dim:interestStatus "accepted"`, so a
 rerun of either pass doesn't lose it; accepting also states it plainly on the
-bookmark: `dim:savedFor <kind>` and `dim:servesProject <project>`. Ask sees a
+bookmark: `dim:savedFor <kind>` (`dim:writtenFor` for a post) and
+`dim:servesProject <project>`. Ask sees a
 bookmark's accepted reasons and the rules' ones, never a model's unconfirmed
-guess. JSON: `/gnamgnam/why.json`.
+guess. JSON: `/gnamgnam/why.json`. Filters: `from=rules|model|writing`,
+`purpose=<kind>`.
+
+**In What next?** The top suggestion's "To hand" list starts with what was
+saved for that task or its project to try, evaluate, learn from, look up or
+cite (accepted reasons, and the rules' ones), marked "saved to try" and so on.
 
 The rules (`INTENT_CONFIG` in `config/preferences.js`) read the outline
 headings above a bookmark (or its `dim:context` text when there's no

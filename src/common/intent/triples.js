@@ -4,7 +4,7 @@ import { interestId } from './rules.js'
 
 /** Interests as triple groups, one group per interest (graph:alignment/intent). */
 
-const { dim, rdf } = NAMESPACES
+const { dim, rdf, dcterms } = NAMESPACES
 export const INTENT_SCHEME = `${dim}intent-kinds`
 export const interestIri = i => `${dim}interest/${interestId(i)}`
 
@@ -22,6 +22,8 @@ export function interestTriples (interests, { method, status = 'proposed' }) {
       `${s} ${p('interestStatus')} ${literal(status)} .`
     ]
     if (i.towards) g.push(`${s} ${p('towards')} ${iri(i.towards)} .`)
+    // When the interest held, if known: for a post, its date.
+    if (i.date) g.push(`${s} ${iri(dcterms + 'date')} ${literal(i.date, { datatype: 'http://www.w3.org/2001/XMLSchema#date' })} .`)
     if (i.reason) g.push(`${s} ${p('reason')} ${literal(i.reason.slice(0, 200))} .`)
     for (const e of i.evidence) g.push(`${s} ${p('evidence')} ${iri(e)} .`)
     for (const t of i.evidenceText) g.push(`${s} ${p('evidenceText')} ${literal(t.slice(0, 200))} .`)

@@ -74,6 +74,12 @@ describe('intent rules', () => {
     expect(interestIri(found[0])).not.toBe(interestIri(found[1]))
   })
 
+  it('dates an interest when it knows when it held', async () => {
+    const [g] = interestTriples([{ subject: `${D}bookmark/f`, purpose: 'record', towards: null, reason: 'x', evidence: [], evidenceText: ['quote: y'], confidence: 0.5, date: '2017-01-12' }], { method: 'writing:x' })
+    expect(g).toContain(`<${D}interest/${interestIri({ subject: `${D}bookmark/f`, purpose: 'record', towards: null }).split('/').pop()}> <http://purl.org/dc/terms/date> "2017-01-12"^^<http://www.w3.org/2001/XMLSchema#date> .`)
+    expect((await (await ShapeValidator.load()).validateTriples(g)).conforms).toBe(true)
+  })
+
   it('refuses an interest without evidence', async () => {
     const groups = interestTriples([{ subject: `${D}bookmark/f`, purpose: 'toTry', towards: null, reason: 'x', evidence: [], evidenceText: [], confidence: 0.5 }], { method: 'rules-v1' })
     expect((await (await ShapeValidator.load()).validateTriples(groups.flat())).conforms).toBe(false)

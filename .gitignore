@@ -154,5 +154,6 @@ data/backups/
 data/sessions.json
 data/intent-review.*
 data/intent-model.jsonl
+data/intent-posts.jsonl
 data/*.lock
 data/*.tmp

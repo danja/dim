@@ -220,5 +220,7 @@ export const INTENT_CONFIG = {
     { title: 'Downspout', iri: 'https://github.com/danja/downspout/blob/main/README.md', note: 'generative music plugins' },
     { title: 'Postcraft', iri: 'http://danny.ayers.name/entries/2024-12-20_postcraft', note: 'static site builder for his blog' }
   ],
+  // Pass 3 (bin/intent-posts.js): Danny's own writing, by the site its IRIs are on.
+  writingSites: ['danny.ayers.name', 'dannyayers.com', 'elfquake.wordpress.com', 'elfquake.org', 'hyperdata.it'],
   notCandidates: ['^refactoring$', '^implement ', '^pick another', '^toblog$', '^app ideas', '^fun stuff$']
 }

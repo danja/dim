@@ -319,3 +319,16 @@ dim:savedFor a owl:ObjectProperty ; rdfs:range skos:Concept ;
     rdfs:comment "Why Danny saved it, as he confirmed: a concept in dim:intent-kinds. Written when he accepts a dim:Interest." .
 dim:servesProject a owl:ObjectProperty ;
     rdfs:comment "What it was saved for, as he confirmed: a project, heading or document. Written when he accepts a dim:Interest." .
+## Kinds of reason for writing something (pass 3, from Danny's posts).
+dim:intent-record a skos:Concept ; skos:inScheme dim:intent-kinds ; skos:prefLabel "a record" ;
+    skos:definition "Writing down what was done or found: a log of work, notes to self." .
+dim:intent-explain a skos:Concept ; skos:inScheme dim:intent-kinds ; skos:prefLabel "to explain" ;
+    skos:definition "Explaining how something works or how to do it." .
+dim:intent-thinkAloud a skos:Concept ; skos:inScheme dim:intent-kinds ; skos:prefLabel "thinking aloud" ;
+    skos:definition "Working out an idea or a plan in writing." .
+dim:intent-announce a skos:Concept ; skos:inScheme dim:intent-kinds ; skos:prefLabel "to announce" ;
+    skos:definition "Telling people about something new: a release, an event, a project." .
+dim:intent-argue a skos:Concept ; skos:inScheme dim:intent-kinds ; skos:prefLabel "to argue" ;
+    skos:definition "Making a case, or replying to someone else's." .
+dim:writtenFor a owl:ObjectProperty ; rdfs:range skos:Concept ;
+    rdfs:comment "Why Danny wrote it, as he confirmed: a writing kind in dim:intent-kinds. Written when he accepts a dim:Interest in his own post." .

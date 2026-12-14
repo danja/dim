@@ -1,6 +1,7 @@
 import { registerRoutes } from './api/routes.js'
 import { BASE_PATH, bookmarkSlug } from './api/bookmarkData.js'
 import { canonicalUrl } from '../common/rdf/URIMinter.js'
+import { usable } from '../common/intent/IntentStore.js'
 import { hostOf } from '../common/links/urls.js'
 
 /**
@@ -18,7 +19,7 @@ function snippet (doc) {
  * (they rest on his own filing); never a model's guess he hasn't confirmed.
  */
 async function whyText (intent, iri) {
-  const shown = (await intent.of(iri).catch(() => [])).filter(i => i.status === 'accepted' || (i.status === 'proposed' && i.by.startsWith('rules')))
+  const shown = (await intent.of(iri).catch(() => [])).filter(usable)
   return shown.length ? `Why Danny saved it: ${shown.map(i => i.reason ?? i.purpose).join(' ')}` : null
 }
 
