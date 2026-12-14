@@ -13,12 +13,24 @@ function snippet (doc) {
   return text.length > 160 ? `${text.slice(0, 157)}…` : text
 }
 
+/**
+ * Why it was saved, for Ask: reasons Danny accepted, and the rules' ones
+ * (they rest on his own filing); never a model's guess he hasn't confirmed.
+ */
+async function whyText (intent, iri) {
+  const shown = (await intent.of(iri).catch(() => [])).filter(i => i.status === 'accepted' || (i.status === 'proposed' && i.by.startsWith('rules')))
+  return shown.length ? `Why Danny saved it: ${shown.map(i => i.reason ?? i.purpose).join(' ')}` : null
+}
+
 function canonical (url) {
   try { return canonicalUrl(url) } catch { return null }
 }
 
-/** autoEnrich: an AutoEnricher; bookmarks saved elsewhere are fetched, summarised and embedded. */
-export function createGnamgnamFacet ({ search, autoEnrich = null }) {
+/**
+ * autoEnrich: an AutoEnricher; bookmarks saved elsewhere are fetched, summarised and embedded.
+ * intent: an IntentStore (why bookmarks were saved), or null.
+ */
+export function createGnamgnamFacet ({ search, autoEnrich = null, intent = null }) {
   if (!search) throw new Error('GnamGnam needs a SearchService')
 
   // url → iri, rebuilt when the document map is replaced (loadDocuments).
@@ -44,7 +56,7 @@ export function createGnamgnamFacet ({ search, autoEnrich = null }) {
     types: { bookmark: `${BASE_PATH}/bookmark/` },
 
     routes (router, ctx) {
-      registerRoutes(router, { search, autoEnrich, ...ctx })
+      registerRoutes(router, { search, autoEnrich, intent, ...ctx })
     },
 
     health () {
@@ -94,10 +106,11 @@ export function createGnamgnamFacet ({ search, autoEnrich = null }) {
       return doc ? { label: doc.name, href: href(doc), type: 'bookmark' } : null
     },
 
-    passage (resourceIri) {
+    async passage (resourceIri) {
       const doc = search.documents.get(resourceIri)
       if (!doc) return null
-      const text = [doc.name, doc.url, doc.summary || doc.description].filter(Boolean).join('\n')
+      const why = intent ? await whyText(intent, resourceIri) : null
+      const text = [doc.name, doc.url, doc.summary || doc.description, why].filter(Boolean).join('\n')
       return { text }
     },
 

@@ -26,9 +26,9 @@ import { stubFacet } from './common/facets/stubFacet.js'
  * collections (src/archive); without any there's no Archive tab. autoEnrich: fetches, summarises and
  * embeds bookmarks saved in DIM (src/gnamgnam/AutoEnricher.js).
  */
-export function createFacets ({ search, autoEnrich = null, outlines = null, tasks = null, rolls = null, wiki = null, news = null, blog = null, calendar = null, client = null, advisor = null, projects = null, clones = null, archive = null, ask = {} }) {
+export function createFacets ({ search, autoEnrich = null, intent = null, outlines = null, tasks = null, rolls = null, wiki = null, news = null, blog = null, calendar = null, client = null, advisor = null, projects = null, clones = null, archive = null, ask = {} }) {
   return [
-    createGnamgnamFacet({ search, autoEnrich }),
+    createGnamgnamFacet({ search, autoEnrich, intent }),
     outlines
       ? createTrestleFacet({ store: outlines })
       : stubFacet({ id: 'trestle', label: 'Trestle', phase: 5, description: 'Outliner: the Workflowy outline, editable, with every link one click away.' }),

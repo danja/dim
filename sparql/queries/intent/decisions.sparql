@@ -1,0 +1,4 @@
+# Danny's decisions on derived interests, kept in the bookmarks graph so a
+# rerun of the passes (which replaces their graphs) doesn't lose them.
+SELECT ?interest ?status
+WHERE { GRAPH ${graph} { ?interest dim:interestStatus ?status } }

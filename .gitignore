@@ -153,5 +153,6 @@ data/blog-site/
 data/backups/
 data/sessions.json
 data/intent-review.*
+data/intent-model.jsonl
 data/*.lock
 data/*.tmp

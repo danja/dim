@@ -185,7 +185,14 @@ rejected, it isn't worth running.
   ("an article about X, saved to read"), the expected weakness. Danny
   marks `data/intent-review.md` (not in git); the share marked right
   decides whether to run it on the rest and write the results.
-- **Not yet:** the review queue in DIM, accepted interests written as
-  asserted triples, motivation from posts (pass 3), and use in Ask, the
-  graph and the advisor.
+- **Danny's skim of the trial: good; go ahead** (2026-12-14). The model
+  ran over all 4,512 (`--all`, about an hour) into `graph:alignment/intent-model`.
+- **Review** at `/gnamgnam/why` and on each bookmark's page; decisions in
+  graph:facet/gnamgnam, accepted ones also as `dim:savedFor` and
+  `dim:servesProject` on the bookmark (`docs/commands-gnamgnam.md`).
+- **Ask** reads a bookmark's accepted reasons and the rules' ones with its
+  text (the bookmarks facet's `passage`); unconfirmed model guesses stay out.
+- **Not yet:** motivation from posts (pass 3), "serves" edges in the graph
+  (private, so the owner's graph only), the advisor, and dates and a
+  `prov:` run on interests.
 

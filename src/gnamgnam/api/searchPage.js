@@ -55,6 +55,6 @@ export function renderSearchPage ({ query, recent = null, selected = {}, results
 <ul class="results">
 ${results.map(renderResult).join('\n')}
 </ul>${query || Object.values(selected).some(Boolean) ? '' : renderRecent(recent)}
-<p class="foot meta"><a href="${BASE_PATH}/facets">facets</a> · <a href="/health">health</a></p>`
+<p class="foot meta"><a href="${BASE_PATH}/why">why saved</a> · <a href="${BASE_PATH}/facets">facets</a> · <a href="/health">health</a></p>`
   return renderPage({ title: query ? `${query} — Bookmarks` : 'Bookmarks', tabs, active: 'gnamgnam', body, session })
 }

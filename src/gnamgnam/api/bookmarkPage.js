@@ -96,7 +96,7 @@ function renderSite ({ site, session }) {
   return `${here ? `<p class="meta">From this site: ${here}</p>` : ''}${subscribe}`
 }
 
-export function renderBookmarkPage (doc, { tabs, session = null, enriching = null, links = null, related = null, site = null, source = null }) {
+export function renderBookmarkPage (doc, { tabs, session = null, enriching = null, links = null, related = null, site = null, source = null, why = '' }) {
   const slug = bookmarkSlug(doc.iri)
   const text = doc.summary || doc.description
   const facts = [
@@ -114,6 +114,7 @@ ${text ? `<p>${esc(text)}</p>` : enriching ? '<p class="muted" role="status">Fet
 ${(doc.topics ?? []).length ? `<p class="meta">topics: ${doc.topics.map(t => `<a href="${BASE_PATH}/?topic=${encodeURIComponent(t)}">${esc(t)}</a>`).join(', ')}</p>` : ''}
 ${(doc.keywords ?? []).length ? `<p class="meta">key terms: ${esc(doc.keywords.join(', '))}</p>` : ''}
 ${renderAnnotations(doc, { session, slug })}
+${why}
 ${renderRelated(related)}
 ${renderLinks(doc, { links, session, slug })}
 ${renderCatalogue(doc.catalogue)}

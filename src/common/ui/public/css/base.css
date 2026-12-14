@@ -241,6 +241,9 @@ textarea {
 .note { padding: 0.25rem 1rem; background: var(--surface); border-left: 3px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; }
 .note p { margin: 0.5rem 0; }
 
+.whys { padding-left: 1.25rem; }
+.whys > .why { margin: 0 0 1.25rem; overflow-wrap: anywhere; }
+.whys > .why p { margin: 0.25rem 0; }
 .tags { display: flex; flex-wrap: wrap; gap: 0.35rem; list-style: none; padding: 0; margin: 0.25rem 0; }
 .tags li { padding: 0.05rem 0.6rem; font-size: 0.85rem; border: 1px solid var(--border); border-radius: 999px; }
 
