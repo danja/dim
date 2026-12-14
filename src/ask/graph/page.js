@@ -9,7 +9,7 @@ import { esc } from '../../common/http/respond.js'
  */
 
 const TITLE = 'A graph of Danny\'s notes'
-const KINDS = { link: 'links to', similar: 'similar to', topic: 'same topic as' }
+const KINDS = { link: 'linked with', similar: 'similar to', topic: 'shares' }
 
 export const askHref = title => `../?q=${encodeURIComponent(`Tell me about "${title}"`)}`
 
@@ -72,7 +72,7 @@ ${graph.query && seeds.length ? answerSection(questionFor(graph.query)) : ''}
 <fieldset class="legend"><legend>Show</legend>
 <label><input type="checkbox" name="kind" value="link" checked> <span class="key key-link"></span> links</label>
 <label><input type="checkbox" name="kind" value="similar" checked> <span class="key key-similar"></span> similar</label>
-<label><input type="checkbox" name="kind" value="topic" checked> <span class="key key-topic"></span> topic</label>
+<label><input type="checkbox" name="kind" value="topic" checked> <span class="key key-topic"></span> topic or tag</label>
 </fieldset>
 </div>
 <section id="panel" class="panel" aria-live="polite" hidden></section>
