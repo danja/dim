@@ -186,7 +186,12 @@ rejected, it isn't worth running.
   marks `data/intent-review.md` (not in git); the share marked right
   decides whether to run it on the rest and write the results.
 - **Danny's skim of the trial: good; go ahead** (2026-12-14). The model
-  ran over all 4,512 (`--all`, about an hour) into `graph:alignment/intent-model`.
+  ran over all 4,512 (`--all`, an hour) into `graph:alignment/intent-model`:
+  4,508 usable. Personal 1,131 (much of it the Instagram bass and synth
+  links), to learn 787, read later 616, reference 595, to try 557,
+  inspiration 321, to cite 264, to evaluate 228. 270 name a project,
+  most often Transmission (120). With the rules: 5,451 reasons on 5,339
+  bookmarks (64%), all waiting for review.
 - **Review** at `/gnamgnam/why` and on each bookmark's page; decisions in
   graph:facet/gnamgnam, accepted ones also as `dim:savedFor` and
   `dim:servesProject` on the bookmark (`docs/commands-gnamgnam.md`).
