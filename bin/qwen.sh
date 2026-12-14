@@ -11,7 +11,8 @@
 # without restarting the server; the embedding model stays. Note: the router
 # loads a model when something asks for it, so while it's stopped a question to
 # Ask (yours or the public one) loads it again. `status` shows if that happened.
-# LLAMACPP_URL (from .env, else http://localhost:8080) says where the server is.
+# LLAMACPP_URL (from .env, else http://localhost:8080) says where the server is,
+# and LLAMACPP_API_KEY (from .env) is its key, if it has one.
 set -euo pipefail
 
 action=${1:-status}
@@ -21,9 +22,12 @@ url=${LLAMACPP_URL:-$(grep -s '^LLAMACPP_URL=' "$here/.env" | cut -d= -f2- || tr
 url=${url:-http://localhost:8080}
 url=${url%/}
 url=${url%/v1}
+# The server's key (LLAMACPP_API_KEY), if it has one, in a curl config on stdin, not on the command line.
+key=${LLAMACPP_API_KEY:-$(grep -s '^LLAMACPP_API_KEY=' "$here/.env" | cut -d= -f2- || true)}
+api () { printf 'header = "Authorization: Bearer %s"\n' "$key" | curl -K - "$@"; }
 
 state () {
-  curl -sf -m 10 "$url/models" | python3 -c '
+  api -sf -m 10 "$url/models" | python3 -c '
 import json, sys
 want = sys.argv[1]
 for m in json.load(sys.stdin)["data"]:
@@ -38,13 +42,13 @@ gpu () {
   fi
 }
 
-if ! curl -sf -m 5 "$url/models" > /dev/null; then
+if ! api -sf -m 5 "$url/models" > /dev/null; then
   echo "llama.cpp isn't answering at $url (docker compose up -d llamacpp?)" >&2
   exit 1
 fi
 if [ "$(state "$model")" = unknown ] && [ "$action" != status ]; then
   echo "No model called $model; these are configured:" >&2
-  curl -sf "$url/models" | python3 -c 'import json, sys; [print("  " + m["id"]) for m in json.load(sys.stdin)["data"]]' >&2
+  api -sf "$url/models" | python3 -c 'import json, sys; [print("  " + m["id"]) for m in json.load(sys.stdin)["data"]]' >&2
   exit 1
 fi
 
@@ -61,21 +65,21 @@ wait_for () {
 case "$action" in
   stop)
     if [ "$(state "$model")" = unloaded ]; then echo "$model isn't loaded."; gpu; exit 0; fi
-    curl -sf -m 30 -X POST "$url/models/unload" -H 'Content-Type: application/json' -d "{\"model\": \"$model\"}" > /dev/null
+    api -sf -m 30 -X POST "$url/models/unload" -H 'Content-Type: application/json' -d "{\"model\": \"$model\"}" > /dev/null
     wait_for unloaded
     echo "$model unloaded. A question to Ask will load it again; bin/qwen.sh start when you're done."
     gpu
     ;;
   start)
     if [ "$(state "$model")" = loaded ]; then echo "$model is already loaded."; gpu; exit 0; fi
-    curl -sf -m 30 -X POST "$url/models/load" -H 'Content-Type: application/json' -d "{\"model\": \"$model\"}" > /dev/null
+    api -sf -m 30 -X POST "$url/models/load" -H 'Content-Type: application/json' -d "{\"model\": \"$model\"}" > /dev/null
     echo "Loading $model…"
     wait_for loaded
     echo "$model loaded."
     gpu
     ;;
   status)
-    curl -sf "$url/models" | python3 -c 'import json, sys; [print("  " + m["id"] + ": " + m["status"]["value"]) for m in json.load(sys.stdin)["data"]]'
+    api -sf "$url/models" | python3 -c 'import json, sys; [print("  " + m["id"] + ": " + m["status"]["value"]) for m in json.load(sys.stdin)["data"]]'
     gpu
     ;;
   *)

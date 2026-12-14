@@ -151,3 +151,19 @@ or run the **Manual** workflow by hand. It appears at https://danja.github.io/di
 
 X → Settings → Your account → Download an archive of your data. It takes a day or
 so to arrive. Put the zip somewhere under ~/ (not in the repo) and say where it is.
+
+## llama.cpp for peasant on another machine (2026-12-14)
+
+`.env` is ready: a new `LLAMACPP_API_KEY`, `LLAMACPP_LAN_ADDR=192.168.0.105`,
+and `docker-compose.lan.yml` in `COMPOSE_FILE`. To make it live:
+
+```sh
+sudo docker compose up -d llamacpp app     # llama.cpp on the LAN, with the key; DIM with the key
+sudo ufw status                            # if active:
+sudo ufw allow from 192.168.0.0/24 to any port 8080 proto tcp
+grep '^LLAMACPP_API_KEY=' .env             # the key, for peasant's config
+```
+
+Then set up peasant as in `docs/llamacpp.md`, "From another machine". Reserve
+192.168.0.105 for this machine in the router's DHCP settings.
+

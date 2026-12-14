@@ -1,0 +1,8 @@
+## Opens llama.cpp to the local network as well as loopback, e.g. for peasant
+## on another machine (docs/llamacpp.md, "From another machine"). Add it to
+## COMPOSE_FILE in .env, set LLAMACPP_LAN_ADDR to this machine's LAN address,
+## and set LLAMACPP_API_KEY: without a key anything on the network can use it.
+services:
+  llamacpp:
+    ports:
+      - "${LLAMACPP_LAN_ADDR:?set LLAMACPP_LAN_ADDR in .env to this machine's LAN address}:${LLAMACPP_PORT:-8080}:8080"
