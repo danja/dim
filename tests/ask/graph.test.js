@@ -15,13 +15,14 @@ const LIMITS = { seeds: 8, perSeed: 4, links: 12, similar: 6, topic: 6, topicMem
 
 const posts = {
   [A]: { label: 'Postcraft', text: `Postcraft\n\nMy site builder. See [Watch](https://danny.ayers.name/entries/2025-08-09_watch/) and [notes](${SECRET}).` },
-  [B]: { label: 'Watch', text: 'Watch\n\nFile watching for **Postcraft**.' },
-  [C]: { label: 'Banksy’s site', text: 'Banksy’s site\n\nOld post.' },
+  [B]: { label: 'Watch', text: 'Watch\n\nFile watching for **Postcraft**. #:graffiti' },
+  [C]: { label: 'Banksy’s site', text: 'Banksy’s site\n\nOld post, before [Postcraft](/entries/2024-12-20_postcraft.html). #:graffiti' },
   [SECRET]: { label: 'Secret plans', text: 'Secret plans\n\nPRIVATE.' }
 }
 const registry = {
   async lookup (iri) { return posts[iri] ? { label: posts[iri].label, href: '/x', facet: iri === SECRET ? 'notes' : 'archive', facetLabel: 'Archive' } : null },
   async passage (iri) { return posts[iri] ? { text: posts[iri].text } : null },
+  async documentsOf (id) { return id === 'archive' ? Object.entries(posts).filter(([iri]) => iri !== SECRET).map(([iri, p]) => ({ iri, text: p.text })) : [] },
   iriFromUrl (url) { const bare = url.replace(/^https?:/, 'http:').replace(/\/$/, ''); return posts[bare] ? bare : null },
   async find () { return [{ facet: 'archive', label: 'Archive', results: [{ iri: A, label: 'Postcraft', href: '/x' }, { iri: SECRET, label: 'Secret plans', href: '/s' }] }] }
 }
@@ -53,6 +54,14 @@ describe('public graph data', () => {
     const old = out.nodes.find(n => n.iri === C)
     expect(old.url).toBe('https://web.archive.org/web/2010/http://dannyayers.com/2004/03/23/banksys-site')
     expect(JSON.stringify(out)).not.toContain('PRIVATE')
+  })
+
+  it('finds links both ways, and shared tags', async () => {
+    const watch = await data.expand(B)
+    expect(watch.edges).toContainEqual({ from: B, to: A, kind: 'link' }) // A links to B: an inbound link
+    const old = await createGraphData({ registry, sites: SITES, limits: LIMITS }).expand(C)
+    // C's link is relative to dannyayers.com, so it isn't A; its tag is shared with B.
+    expect(old.edges.find(e => e.to === B)).toMatchObject({ kind: 'topic', label: '#graffiti' })
   })
 
   it('refuses a private item outright', async () => {

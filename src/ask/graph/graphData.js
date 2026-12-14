@@ -1,5 +1,6 @@
 import { searchEverything } from '../../common/search/everything.js'
 import { publicFilter, publicLink } from '../publicVoice.js'
+import { createCorpus } from './corpus.js'
 
 /**
  * The public graph's data: nodes are items of the public Archive
@@ -8,20 +9,21 @@ import { publicFilter, publicLink } from '../publicVoice.js'
  * or counted.
  *
  * Edge kinds:
- *   link     the post links to the other (its text), or the links graph says so
+ *   link     one links to the other, either way (their texts, via corpus.js),
+ *            or the links graph says so
  *   similar  nearest by meaning (the related index)
- *   topic    both are in a small topic (label: the topic)
+ *   topic    both have a small topic or tag (label: the topic, or #tag)
  *
  * sites: as publicSites gives them ([{ id, label, site, wayback }]).
  */
 
 const DATE = /(\d{4})[/-](\d{2})[/-](\d{2})/
-const URLS = /https?:\/\/[^\s)\]>"']+/g
 
 export function createGraphData ({ registry, related = null, links = null, topics = null, sites, limits }) {
   const allow = publicFilter(sites.map(s => s.site))
   const bare = u => String(u).replace(/^https?:\/\//, '')
   const collectionOf = iri => sites.find(s => bare(iri).startsWith(bare(s.site))) ?? null
+  const corpus = createCorpus(async () => (await registry.documentsOf?.('archive') ?? []).filter(d => allow(d.iri)))
 
   /** A public node, or null. */
   async function node (iri) {
@@ -41,13 +43,9 @@ export function createGraphData ({ registry, related = null, links = null, topic
     }
   }
 
-  /** What the item links to: URLs in its text that are other public items, and the links graph. */
-  async function linked (iri, text) {
-    const out = new Set()
-    for (const url of String(text).match(URLS) ?? []) {
-      const target = registry.iriFromUrl(url.replace(/[.,;:]+$/, ''))
-      if (target && target !== iri && allow(target)) out.add(target)
-    }
+  /** What the item links to and what links to it (public items only), and the links graph. */
+  async function linked (iri) {
+    const out = new Set([...await corpus.outbound(iri), ...await corpus.inbound(iri)])
     if (links) {
       const found = await links.linksOfMany([iri]).catch(() => new Map())
       for (const l of found.get(iri) ?? []) if (allow(l.iri)) out.add(l.iri)
@@ -65,13 +63,27 @@ export function createGraphData ({ registry, related = null, links = null, topic
     }
   }
 
+  /** Items sharing a small topic or tag: the rarest groups first (they say the most), taking turns. */
   async function topical (iri) {
+    const groups = [
+      ...((await topics?.topicsOf(iri).catch(() => [])) ?? []).map(t => ({ label: t.label, members: t.members })),
+      ...(await corpus.tagsOf(iri)).map(t => ({ label: `#${t.tag}`, members: t.members }))
+    ].filter(g => g.members.length > 1 && g.members.length <= limits.topicMembers)
+      .sort((a, b) => a.members.length - b.members.length)
+    // In turns, one member from each group, so one tag can't take every place.
     const out = []
-    for (const t of (await topics?.topicsOf(iri).catch(() => [])) ?? []) {
-      if (t.members.length > limits.topicMembers) continue
-      for (const m of t.members) if (m !== iri && allow(m)) out.push({ iri: m, label: t.label })
+    const seen = new Set([iri])
+    const queues = groups.map(g => ({ label: g.label, members: g.members.filter(m => allow(m)) }))
+    while (out.length < limits.topic && queues.some(q => q.members.length)) {
+      for (const q of queues) {
+        while (q.members.length && seen.has(q.members[0])) q.members.shift()
+        const m = q.members.shift()
+        if (!m || out.length >= limits.topic) continue
+        seen.add(m)
+        out.push({ iri: m, label: q.label })
+      }
     }
-    return out.slice(0, limits.topic)
+    return out
   }
 
   /** One node and its neighbours. → { node, edges: [{ from, to, kind, label? }], nodes: [...] } | null */
@@ -80,7 +92,7 @@ export function createGraphData ({ registry, related = null, links = null, topic
     if (!self) return null
     const text = (await registry.passage(iri))?.text ?? ''
     const wanted = new Map() // neighbour iri → edge
-    if (!similarOnly) for (const to of await linked(iri, text)) wanted.set(to, { kind: 'link' })
+    if (!similarOnly) for (const to of await linked(iri)) wanted.set(to, { kind: 'link' })
     for (const n of await similar(iri, text)) if (!wanted.has(n.iri)) wanted.set(n.iri, { kind: 'similar', score: Math.round(n.score * 100) / 100 })
     if (!similarOnly) for (const t of await topical(iri)) if (!wanted.has(t.iri)) wanted.set(t.iri, { kind: 'topic', label: t.label })
     const nodes = []
@@ -115,7 +127,7 @@ export function createGraphData ({ registry, related = null, links = null, topic
     return { query: q ?? null, nodes: [...nodes.values()], edges }
   }
 
-  return { node, expand, start }
+  return { node, expand, start, corpus }
 }
 
 export default createGraphData

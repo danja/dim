@@ -233,6 +233,12 @@ export class FacetRegistry {
     return { iri: resourceIri, label: resourceIri, href: /^https?:/.test(resourceIri) ? resourceIri : null, type: null, facet: null, facetLabel: null }
   }
 
+  /** One facet's documents (its documents hook). → [{ iri, text }], [] if it has none */
+  async documentsOf (id) {
+    const facet = this.facets.find(f => f.id === id)
+    return typeof facet?.documents === 'function' ? facet.documents() : []
+  }
+
   /** The readable text of any resource, from the facet that owns it. → { text } | null */
   async passage (resourceIri) {
     for (const facet of this.facets) {

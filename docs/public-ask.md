@@ -94,8 +94,13 @@ DIM's queue is the second line of defence.
 
 `/ask/public/graph/` (behind nginx: `danny.ayers.name/ask/graph/`) draws the
 same public material as a graph. Nodes are Archive items, coloured by
-collection; edges are links between them (solid), nearest by meaning
-(dashed) and shared small topics (dotted), each kind switchable. It starts
+collection; edges are links between them, either way (solid), nearest by
+meaning (dashed) and shared small topics or tags (dotted), each kind
+switchable. Links and tags come from an index of the whole public Archive
+(`src/ask/graph/corpus.js`, rebuilt every 30 minutes, under a second):
+Markdown and bare links resolved against each item's address, Danny's
+`#:hashtags`, and the WordPress categories and tags. A tag on more than 30
+items is too general to draw; the rest take turns, rarest first. It starts
 from a search (`?q=`) or, without one, from the hubs in
 `ASK_CONFIG.public.graph.hubs`. A search also gets a written answer, shown
 first, above the graph: a question is asked as it is, a few words as "What
