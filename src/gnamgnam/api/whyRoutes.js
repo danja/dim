@@ -1,7 +1,7 @@
 import { send, sendHtml } from '../../common/http/respond.js'
 import { writeRoute } from '../../common/http/write.js'
-import { WHY_PATH, renderWhyQueue } from './whyPage.js'
-import { KINDS } from '../../common/intent/model.js'
+import { WHY_PATH, KIND_LABELS, renderWhyQueue } from './whyPage.js'
+import { SOURCES } from '../../common/intent/IntentStore.js'
 import { bookmarkSlug } from './bookmarkData.js'
 
 /** The "Why did I save this?" queue (docs/intent.md). intent: an IntentStore. */
@@ -23,8 +23,8 @@ export async function intentLabels (interests, { search, registry }) {
 
 export function registerWhyRoutes (router, { intent, search, registry, tabs }) {
   router.get(new RegExp(`^${WHY_PATH}(\\.json)?$`), async ({ response, url, match, session }) => {
-    const from = ['rules', 'model'].includes(url.searchParams.get('from')) ? url.searchParams.get('from') : null
-    const purpose = Object.hasOwn(KINDS, url.searchParams.get('purpose') ?? '') ? url.searchParams.get('purpose') : null
+    const from = Object.hasOwn(SOURCES, url.searchParams.get('from') ?? '') ? url.searchParams.get('from') : null
+    const purpose = Object.hasOwn(KIND_LABELS, url.searchParams.get('purpose') ?? '') ? url.searchParams.get('purpose') : null
     const page = Math.max(1, Number.parseInt(url.searchParams.get('page') ?? '1', 10) || 1)
     const queue = await intent.queue({ from, purpose, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE })
     const counts = await intent.counts()

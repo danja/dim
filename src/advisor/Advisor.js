@@ -24,12 +24,16 @@ export function cleanContext ({ minutes, context } = {}) {
   return { minutes: MINUTES.includes(m) ? m : null, context: /^@[a-z0-9-]{1,30}$/.test(c) ? c : null }
 }
 
+/** The kinds of reason that make a saved thing useful for getting a task done. */
+const SAVED_FOR = ['toTry', 'toEvaluate', 'toLearn', 'reference', 'toCite', 'forProject']
+
 export class Advisor {
   constructor ({ tasks, advice, links = null, now = () => new Date() }) {
     if (!tasks || !advice) throw new Error('The advisor needs the TaskStore and an AdviceStore')
     Object.assign(this, { tasks, advice, links, now })
     this.registry = null
     this.relatedIndex = null // RelatedIndex, when there is one (set by src/app.js)
+    this.intent = null // IntentStore: what was saved for the task's project (set by src/app.js)
   }
 
   /** → { ranked, closeCall, weights, contexts, total } */
@@ -53,7 +57,18 @@ export class Advisor {
         if (found?.href) out.push({ ...found, why: 'linked' })
       }
     }
-    // Meaning first (the shared vector index), then titles' topic words.
+    // What Danny saved to try, learn or look up for this task or its project (docs/intent.md).
+    if (this.intent && this.registry) {
+      for (const target of [task.iri, task.project].filter(Boolean)) {
+        for (const i of await this.intent.towards(target, { purposes: SAVED_FOR }).catch(() => [])) {
+          if (seen.has(i.subject)) continue
+          seen.add(i.subject)
+          const found = await this.registry.lookup(i.subject)
+          if (found?.href) out.push({ ...found, why: 'saved', purpose: i.purpose })
+        }
+      }
+    }
+    // Meaning next (the shared vector index), then titles' topic words.
     if (this.relatedIndex && this.registry) {
       const hits = await this.relatedIndex.related(task.iri, [task.title, task.note].filter(Boolean).join('\n\n'), { k: limit }).catch(() => [])
       for (const h of hits) {

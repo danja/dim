@@ -197,7 +197,18 @@ rejected, it isn't worth running.
   `dim:servesProject` on the bookmark (`docs/commands-gnamgnam.md`).
 - **Ask** reads a bookmark's accepted reasons and the rules' ones with its
   text (the bookmarks facet's `passage`); unconfirmed model guesses stay out.
-- **Not yet:** motivation from posts (pass 3), "serves" edges in the graph
-  (private, so the owner's graph only), the advisor, and dates and a
-  `prov:` run on interests.
+- **Pass 3, from posts** (`bin/intent-posts.js`): 788 of about 6,000 posts
+  on Danny's own sites have a sentence that gives a reason; the model says
+  which kind of writing each is (a record, to explain, thinking aloud, to
+  announce, to argue; five more concepts in `dim:intent-kinds`), for which
+  project, and why, quoting the sentence. Dated by the post. Accepting one
+  writes `dim:writtenFor`. In the same queue (`from=writing`). Run: 784 of
+  788 usable; a record 415, thinking aloud 162, to argue 102, to announce 88,
+  to explain 17; 160 name a project. All proposed, so Ask doesn't use them
+  until accepted.
+- **The advisor**: "To hand" for the top suggestion starts with things saved
+  for that task's project to try, learn from or look up.
+- **Not yet:** "serves" edges in a private graph view, a `prov:` run on
+  interests, dates for bookmarks (most have no save date), and a "Why
+  written" section on the Archive's post pages (the queue covers them).
 

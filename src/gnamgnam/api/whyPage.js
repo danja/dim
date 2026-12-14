@@ -19,7 +19,12 @@ export const KIND_LABELS = {
   toCite: 'to cite',
   inspiration: 'inspiration',
   readLater: 'read later',
-  personal: 'personal'
+  personal: 'personal',
+  record: 'a record',
+  explain: 'to explain',
+  thinkAloud: 'thinking aloud',
+  announce: 'to announce',
+  argue: 'to argue'
 }
 
 const linkTo = (iri, labels) => {
@@ -28,7 +33,9 @@ const linkTo = (iri, labels) => {
 }
 
 function source (i) {
-  return i.by.startsWith('rules') ? 'from the outline or tags' : `suggested by a model (${esc(i.by.replace(/^model:/, ''))})`
+  if (i.by.startsWith('rules')) return 'from the outline or tags'
+  if (i.by.startsWith('writing:')) return `read from the post by a model (${esc(i.by.replace(/^writing:/, ''))})`
+  return `suggested by a model (${esc(i.by.replace(/^model:/, ''))})`
 }
 
 /** One suggestion: the kind, project, reason and evidence, and its buttons. */
@@ -77,8 +84,8 @@ export function renderWhyQueue ({ queue, counts, labels, session, tabs, from, pu
     : ''
   const body = `<p class="meta"><a href="${BASE_PATH}/">← Bookmarks</a></p>
 <h1>Why did I save this?</h1>
-<p>Reasons DIM worked out for ${counts.items.toLocaleString('en-GB')} bookmarks, from the outline they were filed in, their tags, or a model reading their summaries. Mark each right or wrong; what's right is kept as a fact about the bookmark, and used by Ask. ${counts.accepted} right, ${counts.rejected} wrong, ${queue.total.toLocaleString('en-GB')} to go${from || purpose ? ' in this view' : ''}.</p>
-<p class="meta">From: ${choice('from', null, 'both', from)} · ${choice('from', 'rules', 'outline and tags', from)} · ${choice('from', 'model', 'model', from)}</p>
+<p>Reasons DIM worked out for ${counts.items.toLocaleString('en-GB')} bookmarks and posts: from the outline a bookmark was filed in, its tags, or a model reading its summary; and for your own posts, from the sentences in them that say why. Mark each right or wrong; what's right is kept as a fact about the bookmark, and used by Ask. ${counts.accepted} right, ${counts.rejected} wrong, ${queue.total.toLocaleString('en-GB')} to go${from || purpose ? ' in this view' : ''}.</p>
+<p class="meta">From: ${choice('from', null, 'all', from)} · ${choice('from', 'rules', 'outline and tags', from)} · ${choice('from', 'model', 'model', from)} · ${choice('from', 'writing', 'your posts', from)}</p>
 <p class="meta">Kind: ${choice('purpose', null, 'any', purpose)} · ${Object.entries(KIND_LABELS).map(([k, t]) => choice('purpose', k, t, purpose)).join(' · ')}</p>
 ${queue.items.length ? `<ol class="whys">${queue.items.map(i => suggestion(i, { labels, session, returnPath, showItem: true })).join('')}</ol>` : '<p class="muted">Nothing left to review here.</p>'}
 ${all}

@@ -77,6 +77,7 @@ export async function buildApp ({ config, projectRoot, env = process.env }) {
   const blog = { store: posts, title: env.BLOG_TITLE || 'Blog', author: env.BLOG_AUTHOR || 'owner' }
   // Why bookmarks were saved (docs/intent.md), with Danny's decisions.
   const intent = new IntentStore({ client, repository })
+  advisor.intent = intent
   const facets = createFacets({ search, autoEnrich, intent, outlines, tasks, rolls, wiki, news: { store: newsStore, poller, inbox }, blog, calendar: events, client, advisor, projects, clones, archive, ask: { providers: askProviders(env), publicSites: publicSites(config.get('archive.collections')) } })
 
   const communities = await CommunityIndex.open(path.join(path.dirname(path.resolve(projectRoot, config.get('index.path'))), 'communities.json'))
