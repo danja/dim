@@ -1,0 +1,3 @@
+# Bookmarks with a summary, since the model needs something to read.
+SELECT DISTINCT ?bookmark
+WHERE { ?bookmark a dim:Bookmark ; dim:summary ?s }

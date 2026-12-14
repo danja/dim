@@ -1,0 +1,10 @@
+# Bookmarks with what the intent rules use, the outline node they sit under
+# (from the import, in <graph:facet/links>), the context text the importer
+# kept, and their tags. One row per combination; any may be missing.
+SELECT ?bookmark ?node ?context ?tag
+WHERE {
+  ?bookmark a dim:Bookmark .
+  OPTIONAL { ?node dim:resource ?bookmark . ?node a dim:OutlineNode }
+  OPTIONAL { ?bookmark dim:context ?context }
+  OPTIONAL { ?bookmark dim:tag ?tag }
+}

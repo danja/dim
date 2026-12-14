@@ -348,3 +348,27 @@ the pipeline does not use `--llm-only`.
 
 The vector index is `data/dim.index` (+ `.json`); delete both and run
 `node bin/ingest.js --only-new` to rebuild it.
+
+## Intent: why bookmarks were saved (`bin/intent.js`, `bin/intent-model.js`)
+
+The design is in `docs/intent.md`. Each "why" is a `dim:Interest`: a kind of
+reason (`dim:intent-kinds`), perhaps towards a project, with evidence and a
+confidence, in `graph:alignment/intent` (licence personal-data: never in the
+public Ask). All are *proposed*.
+
+```sh
+node bin/intent.js --dry-run [--sample 50]   # rules: counts and a sample
+node bin/intent.js                           # replace graph:alignment/intent with them
+node bin/intent-model.js --sample 50 --server llamacpp --model qwen4
+                                             # a model's guesses for bookmarks the rules
+                                             # missed → data/intent-review.md; writes nothing
+```
+
+The rules (`INTENT_CONFIG` in `config/preferences.js`) read the outline
+headings above a bookmark (or its `dim:context` text when there's no
+outline node) and its tags: under "Software Projects / Seki" is for Seki,
+under a "TODO" heading is to try, "Cited in ELFQuake: …" is to cite, the
+tag `to-learn` is to learn. The model pass is local only (private data),
+picks from closed lists of kinds and projects (`modelProjects`, and never
+`notCandidates`), and its confidence is capped at 0.7. Run `bin/intent.js`
+first: the model pass skips what the rules covered.

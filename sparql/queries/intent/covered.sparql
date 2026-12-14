@@ -1,0 +1,3 @@
+# Bookmarks the rules already found an interest in.
+SELECT DISTINCT ?bookmark
+WHERE { GRAPH <graph:alignment/intent> { ?i dim:interestIn ?bookmark } }
