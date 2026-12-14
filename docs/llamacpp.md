@@ -143,3 +143,35 @@ model's name to act on that one (`bin/qwen.sh stop qwen`). The server keeps
 running, and the embedding model stays loaded. The router loads a model when
 something asks for it, so while it's stopped, a question to Ask (yours or the
 public one) loads it again: check with `status`.
+
+## From another machine (peasant, say)
+
+The server listens on loopback only. To use it from another machine on the
+same network:
+
+1. In `.env`: add `docker-compose.lan.yml` to `COMPOSE_FILE`, set
+   `LLAMACPP_LAN_ADDR` to this machine's LAN address (192.168.0.105, wired,
+   from DHCP: reserve it in the router so it doesn't change), and set
+   `LLAMACPP_API_KEY` (`openssl rand -hex 24`). With a key, the server
+   refuses requests without it; DIM, its tools and `bin/qwen.sh` send it.
+2. `sudo docker compose up -d llamacpp app` (both, so both get the key).
+3. If a firewall is on (`sudo ufw status`), allow the network in:
+   `sudo ufw allow from 192.168.0.0/24 to any port 8080 proto tcp`.
+
+On the other machine, for [peasant](https://github.com/danja/peasant), in
+`~/.config/peasant/.env`:
+
+```sh
+PEASANT_PROVIDERS=llamacpp            # first, or alone
+LLAMACPP_BASE_URL=http://192.168.0.105:8080/v1
+LLAMACPP_API_KEY=<the key from this machine's .env>
+LLAMACPP_MODEL=qwen4
+LLAMA_ARG_CTX_SIZE=8192               # qwen4's ctx-size in models.ini
+```
+
+Check from there: `curl -H "Authorization: Bearer <key>" http://192.168.0.105:8080/v1/models`.
+
+Two limits: qwen4 has an 8,192-token context (`ctx-size`; the card has
+little room left for more), small for a coding agent, and `parallel = 1`, so
+peasant and DIM's Ask (including the public one) take turns.
+`bin/qwen.sh stop` unloads it for everyone; a request from either loads it again.
