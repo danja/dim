@@ -359,10 +359,26 @@ public Ask). All are *proposed*.
 ```sh
 node bin/intent.js --dry-run [--sample 50]   # rules: counts and a sample
 node bin/intent.js                           # replace graph:alignment/intent with them
-node bin/intent-model.js --sample 50 --server llamacpp --model qwen4
-                                             # a model's guesses for bookmarks the rules
-                                             # missed → data/intent-review.md; writes nothing
+node bin/intent-model.js --sample 50        # a trial of the model → data/intent-review.md
+node bin/intent-model.js --all              # all bookmarks the rules missed that have a
+                                            # summary → data/intent-model.jsonl (resumes)
+node bin/intent-model.js --write            # → graph:alignment/intent-model
 ```
+
+Then restart the server. The model defaults to llama.cpp with `LLAMACPP_MODEL`
+when `LLAMACPP_URL` is set (`--server`, `--model` to choose); about a second
+a bookmark with qwen4 on this machine.
+
+**Reviewing:** `/gnamgnam/why` (linked as "why saved" at the foot of the
+bookmarks page) lists undecided reasons, most confident first, by source
+(outline and tags, or model) and kind: **Right** or **Wrong** each, or "All
+on this page are right". A bookmark's page shows its reasons under "Why
+saved", with Undo. Only the owner decides (`access.js`). A decision is kept
+in graph:facet/gnamgnam as `<interest> dim:interestStatus "accepted"`, so a
+rerun of either pass doesn't lose it; accepting also states it plainly on the
+bookmark: `dim:savedFor <kind>` and `dim:servesProject <project>`. Ask sees a
+bookmark's accepted reasons and the rules' ones, never a model's unconfirmed
+guess. JSON: `/gnamgnam/why.json`.
 
 The rules (`INTENT_CONFIG` in `config/preferences.js`) read the outline
 headings above a bookmark (or its `dim:context` text when there's no

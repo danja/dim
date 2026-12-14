@@ -1,0 +1,14 @@
+# Every derived interest, from both passes (rules and model), one row per
+# interest and piece of evidence.
+SELECT ?interest ?in ?purpose ?towards ?reason ?confidence ?by ?evidence ?evidenceText
+WHERE {
+  VALUES ?g { <graph:alignment/intent> <graph:alignment/intent-model> }
+  GRAPH ?g {
+    ?interest a dim:Interest ; dim:interestIn ?in ; dim:purpose ?purpose ;
+      dim:confidence ?confidence ; dim:inferredBy ?by .
+    OPTIONAL { ?interest dim:towards ?towards }
+    OPTIONAL { ?interest dim:reason ?reason }
+    OPTIONAL { ?interest dim:evidence ?evidence }
+    OPTIONAL { ?interest dim:evidenceText ?evidenceText }
+  }
+}

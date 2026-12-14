@@ -7,6 +7,8 @@ import { BASE_PATH, BOOKMARK_PREFIX, bookmarkDataUrl, savedTurtle } from './book
 import { recentBookmarks } from '../recent.js'
 import { renderSearchPage } from './searchPage.js'
 import { renderBookmarkPage } from './bookmarkPage.js'
+import { registerWhyRoutes, intentLabels } from './whyRoutes.js'
+import { renderWhySection } from './whyPage.js'
 import { resolvedLinks } from '../../common/links/resolvedLinks.js'
 import { hostOf } from '../../common/links/urls.js'
 import { relatedFor } from '../../common/related/relatedFor.js'
@@ -32,7 +34,9 @@ function pageSize (params, fallback) {
   return Math.min(Number(params.get('limit')) || fallback, RETRIEVAL_CONFIG.maxPageSize)
 }
 
-export function registerRoutes (router, { search, autoEnrich = null, tabs, services, registry, origin }) {
+export function registerRoutes (router, { search, autoEnrich = null, intent = null, tabs, services, registry, origin }) {
+  if (intent) registerWhyRoutes(router, { intent, search, registry, tabs })
+
   router.get(BASE_PATH, async ({ response, url, started, session }) => {
     const q = url.searchParams.get('q')
     const facets = facetParams(url.searchParams)
@@ -99,7 +103,9 @@ export function registerRoutes (router, { search, autoEnrich = null, tabs, servi
       const alsoHere = (await registry.aboutDomain(host)).filter(a => a.facet !== 'gnamgnam')
       const site = { alsoHere, offerFeed: registry.get('news')?.aboutDomain ? doc.url : null }
       const source = doc.source && !doc.source.startsWith('file:') ? await registry.lookup(doc.source) : null
-      return sendHtml(response, 200, renderBookmarkPage(doc, { tabs, session, enriching: autoEnrich?.status(bookmarkIri) ?? null, links, related: await relatedFor({ services, registry }, bookmarkIri, [doc.name, doc.summary ?? doc.description].filter(Boolean).join('\n\n')), site, source }))
+      const interests = intent ? await intent.of(bookmarkIri).catch(() => []) : []
+      const why = renderWhySection(interests, { labels: await intentLabels(interests, { search, registry }), session, doc })
+      return sendHtml(response, 200, renderBookmarkPage(doc, { tabs, session, enriching: autoEnrich?.status(bookmarkIri) ?? null, links, related: await relatedFor({ services, registry }, bookmarkIri, [doc.name, doc.summary ?? doc.description].filter(Boolean).join('\n\n')), site, source, why }))
     }
     return send(response, 200, { ...doc, data: bookmarkDataUrl(doc), licence: LICENCE })
   })

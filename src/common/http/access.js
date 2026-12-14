@@ -16,7 +16,8 @@ const OWNER_ONLY = /^\/(calendar|day|week)(\/|\.|$)/
 // POSTs that only read: answering a question, explaining a suggestion.
 const READ_LIKE = /^\/(ask|farelo\/next\/explain)$/
 // Writes kept for the owner: anything deleted, and settings.
-const OWNER_WRITES = /(\/delete|^\/news\/admin|^\/farelo\/next\/weights\/reset)$/
+// Also why bookmarks were saved: the owner's own reasons, not an editor's call.
+const OWNER_WRITES = /(\/delete|^\/news\/admin|^\/farelo\/next\/weights\/reset|^\/gnamgnam\/why)$/
 
 const ID = /^[a-z][a-z0-9-]{0,31}$/
 

@@ -315,3 +315,7 @@ dim:intent-readLater a skos:Concept ; skos:inScheme dim:intent-kinds ; skos:pref
     skos:definition "Not read yet; no purpose known beyond that." .
 dim:intent-personal a skos:Concept ; skos:inScheme dim:intent-kinds ; skos:prefLabel "personal" ;
     skos:definition "Life rather than work: music, hobbies, the dog, the village." .
+dim:savedFor a owl:ObjectProperty ; rdfs:range skos:Concept ;
+    rdfs:comment "Why Danny saved it, as he confirmed: a concept in dim:intent-kinds. Written when he accepts a dim:Interest." .
+dim:servesProject a owl:ObjectProperty ;
+    rdfs:comment "What it was saved for, as he confirmed: a project, heading or document. Written when he accepts a dim:Interest." .
