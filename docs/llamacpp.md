@@ -133,3 +133,13 @@ follows the colon is read as a quantisation and rewritten.
 A `llama-server` started with a single model (`-m file.gguf`) also works. For
 embeddings start it with `--embeddings --ubatch-size 2048 --alias
 nomic-embed-text:v1.5`, since DIM checks that the model is there by name.
+
+## Freeing the GPU for a while
+
+`bin/qwen.sh stop` unloads `qwen4` (about 11 GB of GPU memory back in two
+seconds); `bin/qwen.sh start` loads it again (about ten seconds);
+`bin/qwen.sh status` shows what's loaded and the GPU memory. Give another
+model's name to act on that one (`bin/qwen.sh stop qwen`). The server keeps
+running, and the embedding model stays loaded. The router loads a model when
+something asks for it, so while it's stopped, a question to Ask (yours or the
+public one) loads it again: check with `status`.
