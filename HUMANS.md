@@ -175,3 +175,22 @@ sudo docker compose up -d --force-recreate llamacpp   # reads models.ini again; 
 bin/qwen.sh status                                    # qwen4: loaded (context 262,144 tokens)
 ```
 
+### The lasting tunnel from monokith (2026-12-15)
+
+monokith has a key for this alone (`~/.ssh/llm_tunnel`) and a user service,
+`llm-tunnel`, that keeps `ssh -L 8080:127.0.0.1:8080 danny@192.168.0.10` up;
+peasant there points at `http://127.0.0.1:8080/v1` (its `.env`, backed up as
+`.env.bak-2026-12-15`). Left for you: authorise the key on this machine, for
+that one port and nothing else (no shell, no other forwarding):
+
+```sh
+echo 'restrict,port-forwarding,permitopen="127.0.0.1:8080",command="/bin/false" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFLjW79o2Xti9/tHKTymV5FKZJfhS20UtCx/FeF9zAX6 monokith llm tunnel' >> ~/.ssh/authorized_keys
+```
+
+then on monokith:
+
+```sh
+systemctl --user enable --now llm-tunnel
+loginctl enable-linger danny     # so it runs without being logged in (may need sudo)
+```
+
