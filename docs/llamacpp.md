@@ -166,7 +166,8 @@ PEASANT_PROVIDERS=llamacpp            # first, or alone
 LLAMACPP_BASE_URL=http://127.0.0.1:8080/v1      # through an SSH tunnel: see below
 LLAMACPP_API_KEY=<the key from this machine's .env>
 LLAMACPP_MODEL=qwen4
-LLAMA_ARG_CTX_SIZE=8192               # qwen4's ctx-size in models.ini
+LLAMA_ARG_CTX_SIZE=262144             # qwen4's ctx-size in models.ini
+LLAMACPP_THINKING=on                  # think first (peasant's llamacpp-thinking branch)
 ```
 
 peasant won't send a key over plain http except to loopback, so on the
@@ -175,7 +176,12 @@ other machine forward a port over SSH first (encrypted, key included):
 server from this machine's side, so it doesn't need steps 1 and 3 at all,
 only the key. Check: `curl -H "Authorization: Bearer <key>" http://127.0.0.1:8080/v1/models`.
 
-Two limits: qwen4 has an 8,192-token context (`ctx-size`; the card has
-little room left for more), small for a coding agent, and `parallel = 1`, so
-peasant and DIM's Ask (including the public one) take turns.
+qwen4's context is 262,144 tokens (256k) with an 8-bit cache, about 2.5 GB:
+it was trained for 1M, but only 10 of its 40 layers keep a per-token cache
+(about 10 KB a token at q8_0), so 1M would need 10 GB, more than the card has
+beside the weights. Every GB of cache moves that much of the weights off the
+card, so a bigger context means slower writing (97 tokens/s at 8k, measured;
+`bin/qwen.sh status` shows the context in force). `parallel = 1`, so peasant
+and DIM's Ask (including the public one) take turns. Thinking stays off for
+DIM; peasant turns it on per request.
 `bin/qwen.sh stop` unloads it for everyone; a request from either loads it again.

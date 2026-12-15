@@ -152,18 +152,26 @@ or run the **Manual** workflow by hand. It appears at https://danja.github.io/di
 X → Settings → Your account → Download an archive of your data. It takes a day or
 so to arrive. Put the zip somewhere under ~/ (not in the repo) and say where it is.
 
-## llama.cpp for peasant on another machine (2026-12-14)
+## llama.cpp for peasant on another machine (2026-12-15)
 
-`.env` is ready: a new `LLAMACPP_API_KEY`, `LLAMACPP_LAN_ADDR=192.168.0.10`,
-and `docker-compose.lan.yml` in `COMPOSE_FILE`. To make it live:
+llama.cpp needs `LLAMACPP_API_KEY` (in `.env`; DIM sends it). peasant on
+monokith reaches it through an SSH tunnel, so no LAN port is open
+(`docker-compose.lan.yml` is out of `COMPOSE_FILE`). On monokith:
 
 ```sh
-sudo docker compose up -d llamacpp app     # llama.cpp on the LAN, with the key; DIM with the key
-sudo ufw status                            # if active:
-sudo ufw allow from 192.168.0.0/24 to any port 8080 proto tcp
-grep '^LLAMACPP_API_KEY=' .env             # the key, for peasant's config
+ssh -f -N -L 8080:127.0.0.1:8080 danny@192.168.0.10
 ```
 
-Then set up peasant as in `docs/llamacpp.md`, "From another machine": peasant
-needs an SSH tunnel (it won't send a key over plain http to a LAN address).
+and in `~/.config/peasant/.env` there: `PEASANT_PROVIDERS=llamacpp`,
+`LLAMACPP_BASE_URL=http://127.0.0.1:8080/v1`, `LLAMACPP_API_KEY=<key>`,
+`LLAMACPP_MODEL=qwen4`, `LLAMA_ARG_CTX_SIZE=262144`, and `LLAMACPP_THINKING=on`
+for thinking (peasant's `llamacpp-thinking` branch).
+
+To apply qwen4's 256k context and close the LAN port (2026-12-15):
+
+```sh
+sudo docker compose up -d --build app                 # DIM's latest code (calendar in Ask)
+sudo docker compose up -d --force-recreate llamacpp   # reads models.ini again; loopback only
+bin/qwen.sh status                                    # qwen4: loaded (context 262,144 tokens)
+```
 
