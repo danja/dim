@@ -150,8 +150,8 @@ The server listens on loopback only. To use it from another machine on the
 same network:
 
 1. In `.env`: add `docker-compose.lan.yml` to `COMPOSE_FILE`, set
-   `LLAMACPP_LAN_ADDR` to this machine's LAN address (192.168.0.105, wired,
-   from DHCP: reserve it in the router so it doesn't change), and set
+   `LLAMACPP_LAN_ADDR` to this machine's LAN address (192.168.0.10, its fixed
+   Wi-Fi address; the wired 192.168.0.105 comes from DHCP and can change), and set
    `LLAMACPP_API_KEY` (`openssl rand -hex 24`). With a key, the server
    refuses requests without it; DIM, its tools and `bin/qwen.sh` send it.
 2. `sudo docker compose up -d llamacpp app` (both, so both get the key).
@@ -163,13 +163,17 @@ On the other machine, for [peasant](https://github.com/danja/peasant), in
 
 ```sh
 PEASANT_PROVIDERS=llamacpp            # first, or alone
-LLAMACPP_BASE_URL=http://192.168.0.105:8080/v1
+LLAMACPP_BASE_URL=http://127.0.0.1:8080/v1      # through an SSH tunnel: see below
 LLAMACPP_API_KEY=<the key from this machine's .env>
 LLAMACPP_MODEL=qwen4
 LLAMA_ARG_CTX_SIZE=8192               # qwen4's ctx-size in models.ini
 ```
 
-Check from there: `curl -H "Authorization: Bearer <key>" http://192.168.0.105:8080/v1/models`.
+peasant won't send a key over plain http except to loopback, so on the
+other machine forward a port over SSH first (encrypted, key included):
+`ssh -f -N -L 8080:127.0.0.1:8080 danny@192.168.0.10`. That reaches the
+server from this machine's side, so it doesn't need steps 1 and 3 at all,
+only the key. Check: `curl -H "Authorization: Bearer <key>" http://127.0.0.1:8080/v1/models`.
 
 Two limits: qwen4 has an 8,192-token context (`ctx-size`; the card has
 little room left for more), small for a coding agent, and `parallel = 1`, so
