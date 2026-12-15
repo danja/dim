@@ -194,3 +194,15 @@ systemctl --user enable --now llm-tunnel
 loginctl enable-linger danny     # so it runs without being logged in (may need sudo)
 ```
 
+### DIM over MCP for peasant on monokith (2026-12-15)
+
+`.env` now has a `peasant` editor account (`DIM_TOKEN_PEASANT`); monokith's
+peasant has it in `~/.config/peasant/mcp.json`, and `llm-tunnel` also
+forwards 4110. Left for you:
+
+1. In `~/.ssh/authorized_keys` here, on the "monokith llm tunnel" line, change
+   `permitopen="127.0.0.1:8080"` to
+   `permitopen="127.0.0.1:8080",permitopen="127.0.0.1:4110"` (the line is in
+   twice: change both, or delete one).
+2. `sudo docker compose up -d --build app` so the live DIM knows the account.
+
