@@ -101,3 +101,9 @@ notes, bookmarks and tasks, so nothing is used unless it is named here (not
 `LLM_PROVIDERS`, which serves bookmark summaries), and the Ask page lists the
 hosted providers it may use. Thinking models spend part of the reply budget on
 reasoning, hence the 2048-token defaults for several providers.
+
+## Appointments
+
+When the owner asks, appointments matching the question are added to the
+sources, read live from the calendar (`FacetRegistry.ownerContext`, the
+calendar's only such hook): see `docs/commands-calendar.md`, "In Ask".
