@@ -154,7 +154,7 @@ so to arrive. Put the zip somewhere under ~/ (not in the repo) and say where it 
 
 ## llama.cpp for peasant on another machine (2026-12-14)
 
-`.env` is ready: a new `LLAMACPP_API_KEY`, `LLAMACPP_LAN_ADDR=192.168.0.105`,
+`.env` is ready: a new `LLAMACPP_API_KEY`, `LLAMACPP_LAN_ADDR=192.168.0.10`,
 and `docker-compose.lan.yml` in `COMPOSE_FILE`. To make it live:
 
 ```sh
@@ -164,6 +164,6 @@ sudo ufw allow from 192.168.0.0/24 to any port 8080 proto tcp
 grep '^LLAMACPP_API_KEY=' .env             # the key, for peasant's config
 ```
 
-Then set up peasant as in `docs/llamacpp.md`, "From another machine". Reserve
-192.168.0.105 for this machine in the router's DHCP settings.
+Then set up peasant as in `docs/llamacpp.md`, "From another machine": peasant
+needs an SSH tunnel (it won't send a key over plain http to a LAN address).
 
