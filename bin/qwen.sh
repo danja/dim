@@ -79,7 +79,11 @@ case "$action" in
     gpu
     ;;
   status)
-    api -sf "$url/models" | python3 -c 'import json, sys; [print("  " + m["id"] + ": " + m["status"]["value"]) for m in json.load(sys.stdin)["data"]]'
+    api -sf "$url/models" | python3 -c '
+import json, sys
+for m in json.load(sys.stdin)["data"]:
+    ctx = (m.get("meta") or {}).get("n_ctx")
+    print("  " + m["id"] + ": " + m["status"]["value"] + (f" (context {ctx:,} tokens)" if ctx and m["status"]["value"] == "loaded" else ""))'
     gpu
     ;;
   *)
