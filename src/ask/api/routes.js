@@ -59,9 +59,12 @@ export function registerRoutes (router, { services, registry, tabs, providers })
     // Retrieval only means the owner's material: it overrides "general".
     const mode = contextOnly && modeOf(body.mode) === 'general' ? 'notes' : modeOf(body.mode)
 
-    const retrieval = mode === 'general'
+    const found = mode === 'general'
       ? NOTHING
       : await retrieve(question, { registry, related: services.related, links: services.links, topics: services.topics, hashtags: services.hashtags, communities: services.communities, config })
+    // The owner's own: appointments, read live so a new one counts at once. Never for another account.
+    const own = mode !== 'general' && check.identity.role === 'owner' ? await registry.ownerContext(question) : []
+    const retrieval = own.length ? { ...found, items: [...own, ...found.items.filter(i => !own.some(o => o.iri === i.iri))] } : found
     const reply = contextOnly ? null : await answer({ providers, state, question, retrieval, mode, history: history(body.history) })
     const turn = { n: Math.max(1, Math.min(999, Number(body.turn) || 1)), question, retrieval, answer: reply, by: reply?.by ?? null, mode, changes: changes(config, BASE), unknown }
 

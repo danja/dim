@@ -59,3 +59,19 @@ An appointment is `dim:Event` with IRI `http://purl.org/stuff/dim/event/<slug>`
 `dcterms:title`, `dcterms:description`); the shape is `dim:EventShape` in
 `vocabs/shapes.ttl`. Changes are SHACL-checked and go in the change log like
 every other facet's.
+
+## In Ask
+
+The owner's Ask sees appointments the moment they're saved: the calendar is
+read at question time (the event store is in memory and updated on every
+save), not from an index. An appointment is a source when the question names
+its day ("tomorrow", "next week", "on Friday", "last Friday", "in March",
+"24 December", "2026-12-24"), shares a word with its title, place or notes
+("when is the dentist?"), or, for a general question ("what's coming up?",
+"am I busy?"), falls in the next two weeks. The model is told the day
+relative to today ("Wed 16 Dec 2026 (tomorrow), 19:00"). At most eight, ahead
+of the other sources (`src/calendar/askMatch.js`).
+
+Only for the owner: another account's Ask (an editor's, or through MCP as
+one) and the public Ask never see appointments. The calendar offers no
+search hooks, so it still isn't in search or the graph.

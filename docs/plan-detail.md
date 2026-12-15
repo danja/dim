@@ -1360,3 +1360,4 @@ Newest last. One line per meaningful step: date · phase · what · ref.
 | 2026-12-14 | 16 | Intent pass 3: bin/intent-posts.js (motive sentences → model → kind of writing, project, reason; dated), 784 of 788 posts, graph:alignment/intent-posts; writing kinds and dim:writtenFor; queue from=writing; advisor To hand lists what was saved for the task's project. | see git log |
 | 2026-12-14 | 16 | bin/qwen.sh stop/start/status: unload qwen4 from the GPU through the llama.cpp router (11 GB freed in 2 s, back in 11 s). | see git log |
 | 2026-12-14 | 16 | llama.cpp on the LAN for peasant: docker-compose.lan.yml (LLAMACPP_LAN_ADDR), LLAMACPP_API_KEY set; bin/qwen.sh sends the key. Steps in HUMANS.md. | see git log |
+| 2026-12-15 | 16 | Ask sees calendar appointments at once, owner only: ownerContext hook, calendar askMatch (day phrases, words, coming up), live from the in-memory event store. | see git log |

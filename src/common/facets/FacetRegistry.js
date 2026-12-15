@@ -19,7 +19,8 @@
  *     aboutDomain (host),    // optional: → [{ label, href }] what it has from a site
  *     urlStatus (url),       // optional: → { status, href, label, archivedAt } for a URL it tracks
  *     passage (iri),         // optional: → { text } the readable text of one resource it owns (graph RAG context)
- *     documents (),          // optional: → [{ iri, text }] to embed for "related" (src/common/related)
+ *     ownerContext (q),      // optional: → retrieval items for the owner's own questions only (calendar)
+    documents (),          // optional: → [{ iri, text }] to embed for "related" (src/common/related)
  *     day ({ from, to }),    // optional: → [{ label, href }] what happened that isn't in the change log
  *     tags (),               // optional: → Map tag → count
  *     tagged (tag),          // optional: → [{ iri, label, href, snippet }]
@@ -237,6 +238,20 @@ export class FacetRegistry {
   async documentsOf (id) {
     const facet = this.facets.find(f => f.id === id)
     return typeof facet?.documents === 'function' ? facet.documents() : []
+  }
+
+  /**
+   * Sources only the owner may have, for a question the owner asked (the
+   * calendar's appointments, at once). Callers must check it is the owner.
+   * → retrieval items, from every facet with an ownerContext hook
+   */
+  async ownerContext (question) {
+    const out = []
+    for (const facet of this.facets) {
+      if (typeof facet.ownerContext !== 'function') continue
+      try { out.push(...await facet.ownerContext(question)) } catch { /* one facet failing must not stop Ask */ }
+    }
+    return out
   }
 
   /** The readable text of any resource, from the facet that owns it. → { text } | null */
