@@ -1,0 +1,17 @@
+{
+  "tool": "dim-backup",
+  "createdAt": "2026-12-19T02:20:08.457Z",
+  "source": "http://fuseki:3030/dim/data",
+  "files": {
+    "store": "store.trig.gz",
+    "data": [
+      "dim.index",
+      "dim.index.json",
+      "related.index",
+      "related.index.json",
+      "related.state.json"
+    ]
+  },
+  "storeBytes": 8449386,
+  "storeSha256": "d26c9817feacf71df6bbb40f26269a5c9066e419a6d13c7ee25571b7f29c2654"
+}
