@@ -35,3 +35,31 @@ export function localChatProvider (name, { model, maxTokens, timeoutMs }, env = 
   const chosen = name === 'llamacpp' ? env.LLAMACPP_MODEL || model : model
   return { name, ...localServer(name, env), model: chosen, maxTokens, remote: false, timeoutMs }
 }
+
+/**
+ * Is `model` loaded on a llama.cpp server? Asks GET <baseUrl>/models, where a
+ * server in router mode gives each model's status. → { ready, reason }
+ *
+ * Not ready: the server can't be reached, or it lists the model as anything but
+ * loaded (unloaded by bin/qwen.sh stop, say). A request for it would make the
+ * router load it back onto the GPU and wait for that, or fail slowly.
+ * Ready: loaded, or a server that doesn't say (no status, not listed, or no
+ * model list at all), where the request itself is the only test.
+ */
+export async function llamacppModelReady ({ baseUrl, apiKey = null, model, fetchImpl = fetch, timeoutMs }) {
+  let response
+  try {
+    response = await fetchImpl(`${baseUrl}/models`, {
+      headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
+      signal: AbortSignal.timeout(timeoutMs)
+    })
+  } catch (error) {
+    return { ready: false, reason: `llama.cpp not reachable: ${error.message}` }
+  }
+  if (!response.ok) return { ready: true, reason: `no model list (HTTP ${response.status})` }
+  const listed = (await response.json().catch(() => null))?.data
+  const entry = Array.isArray(listed) ? listed.find(m => m?.id === model) : null
+  const state = entry?.status?.value
+  if (!state) return { ready: true, reason: 'the server does not report model status' }
+  return state === 'loaded' ? { ready: true, reason: 'loaded' } : { ready: false, reason: `${model} is ${state}` }
+}

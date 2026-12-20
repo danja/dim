@@ -52,6 +52,12 @@ export const ENRICH_CONFIG = {
   ollamaTimeoutMs: 120000,
   llamacppTimeoutMs: 120000,
   llamacppMaxRetries: 1, // enough for a 503 while the model loads
+  // Before summarising, llama.cpp's model list is asked whether the model is
+  // loaded; if not (bin/qwen.sh stop), the offline summary is used at once
+  // instead of the router loading it back onto the GPU. The answer is kept
+  // for llamacppReadyCacheMs so a run of saves asks once.
+  llamacppReadyTimeoutMs: 3000,
+  llamacppReadyCacheMs: 15000,
   remoteTimeoutMs: 60000,
   remoteRequestIntervalMs: 2000, // pacing for free tiers
   // Transient failures (429, 500, 502, 503, 504, network errors) are retried

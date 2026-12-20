@@ -144,6 +144,14 @@ running, and the embedding model stays loaded. The router loads a model when
 something asks for it, so while it's stopped, a question to Ask (yours or the
 public one) loads it again: check with `status`.
 
+Bookmark summaries don't: before each one, the enricher asks the server's
+model list whether `LLAMACPP_MODEL` is loaded, and if it isn't (or the server
+can't be reached) it uses the offline summary at once. Without that check each
+saved bookmark made the router load `qwen4` back, waiting up to two minutes
+and a retry if the GPU was busy. The answer is kept for 15 seconds
+(`ENRICH_CONFIG.llamacppReadyCacheMs`). A bookmark summarised offline that
+way keeps that summary unless enriched again with `--force`.
+
 ## From another machine (peasant, say)
 
 The server listens on loopback only. To use it from another machine on the
