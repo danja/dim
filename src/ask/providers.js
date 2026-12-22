@@ -11,7 +11,8 @@ import { PROVIDERS } from '../gnamgnam/enrich/summarise/providers.js'
  * Names are the hosted providers DIM's bookmark summariser already knows
  * (mistral, groq, openrouter, google, huggingface, nvidia: key variable
  * <NAME>_API_KEY, optional <NAME>_BASE_URL, <NAME>_MODEL, <NAME>_MAX_TOKENS),
- * `ollama` (OLLAMA_URL, ASK_MODEL), `llamacpp` (LLAMACPP_URL, LLAMACPP_MODEL)
+ * `ollama` (OLLAMA_URL, ASK_MODEL), `llamacpp` (LLAMACPP_URL, LLAMACPP_MODEL),
+ * `basalt` (BASALT_URL, BASALT_MODEL)
  * and `custom` (any OpenAI-compatible API: CUSTOM_BASE_URL, CUSTOM_API_KEY,
  * CUSTOM_MODEL). A hosted provider with no key is skipped. Unset, only a local
  * one is used: Ollama if OLLAMA_URL is set, else llama.cpp if LLAMACPP_URL is.
@@ -39,7 +40,7 @@ export function askProviders (env = process.env) {
     const urlVar = LOCAL_SERVERS[name]?.urlVar
     if (urlVar) {
       if (!env[urlVar]) { skipped.push(`${name} (no ${urlVar})`); continue }
-      const model = (name === 'ollama' && env.ASK_MODEL) || ASK_CONFIG.model
+      const model = name === 'basalt' ? 'glimmer' : (name === 'ollama' && env.ASK_MODEL) || ASK_CONFIG.model
       providers.push(localChatProvider(name, { model, maxTokens: ASK_CONFIG.maxTokens, timeoutMs: ASK_CONFIG.timeoutMs }, env))
       continue
     }

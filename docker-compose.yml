@@ -164,6 +164,9 @@ services:
       # Ask: models in order of preference (see .env.example).
       ASK_PROVIDERS: ${ASK_PROVIDERS:-}
       ASK_MODEL: ${ASK_MODEL:-}
+      BASALT_URL: ${BASALT_DOCKER_URL:-${BASALT_URL:-}}
+      BASALT_MODEL: ${BASALT_MODEL:-}
+      BASALT_API_KEY: ${BASALT_API_KEY:-}
       # Optional: lifts the GitHub API limit for enrichment from 60 to 5000
       # requests an hour. Empty means unauthenticated.
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
