@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+destination=${1:-"$repo_root/.cache/glimmer"}
+pack=Muse-Glimmer-1.5-30B-STQ-2.50bpw-Attn3.00.basalt
+url="https://huggingface.co/florian862-art/Muse-Glimmer-1.5-30B-STQ-Basalt/resolve/main/$pack"
+expected_size=13305826627
+checksum=fcd33cf49ad1472da038bfe1ac203a44bf8358accbc50c67899dd73b681071ea
+
+mkdir -p -- "$destination"
+cd -- "$destination"
+exec 9>"$pack.lock"
+flock -n 9 || { echo "A download already holds the lock in $PWD." >&2; exit 1; }
+
+verify() {
+    printf '%s  %s\n' "$checksum" "$1" | sha256sum --check
+}
+
+if [[ -f $pack ]]; then
+    verify "$pack"
+    printf 'Ready: %s/%s\n' "$PWD" "$pack"
+    exit
+fi
+
+part="$pack.part"
+touch -- "$part"
+for attempt in {1..10}; do
+    size=$(stat -c %s -- "$part")
+    if (( size >= expected_size )); then
+        break
+    fi
+
+    printf 'Attempt %d: %s/%s at %s of %s bytes\n' "$attempt" "$PWD" "$part" "$size" "$expected_size"
+    if curl --fail --location --show-error --silent \
+        --connect-timeout 30 --speed-limit 1024 --speed-time 90 \
+        --continue-at - --output "$part" "$url"; then
+        break
+    fi
+    if (( attempt < 10 )); then
+        sleep 15
+    fi
+done
+
+size=$(stat -c %s -- "$part")
+if (( size != expected_size )); then
+    printf 'Expected %s bytes, found %s. Partial file kept at %s/%s.\n' \
+        "$expected_size" "$size" "$PWD" "$part" >&2
+    exit 1
+fi
+
+verify "$part"
+mv -- "$part" "$pack"
+printf 'Ready: %s/%s\n' "$PWD" "$pack"

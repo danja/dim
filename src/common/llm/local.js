@@ -7,7 +7,8 @@
 
 export const LOCAL_SERVERS = Object.freeze({
   ollama: { urlVar: 'OLLAMA_URL', kind: 'ollama' },
-  llamacpp: { urlVar: 'LLAMACPP_URL', kind: 'openai', keyVar: 'LLAMACPP_API_KEY' }
+  llamacpp: { urlVar: 'LLAMACPP_URL', kind: 'openai', keyVar: 'LLAMACPP_API_KEY', modelVar: 'LLAMACPP_MODEL' },
+  basalt: { urlVar: 'BASALT_URL', kind: 'openai', keyVar: 'BASALT_API_KEY', modelVar: 'BASALT_MODEL' }
 })
 
 export class LocalServerError extends Error {
@@ -17,7 +18,7 @@ export class LocalServerError extends Error {
   }
 }
 
-/** → { kind, baseUrl, apiKey }. For llamacpp, baseUrl ends in /v1 whether or not the variable does. */
+/** → { kind, baseUrl, apiKey }. OpenAI-compatible base URLs end in /v1. */
 export function localServer (name, env = process.env) {
   const server = LOCAL_SERVERS[name]
   if (!server) throw new LocalServerError(`Unknown local model server "${name}". Known: ${Object.keys(LOCAL_SERVERS).join(', ')}`)
@@ -25,15 +26,17 @@ export function localServer (name, env = process.env) {
   const root = env[server.urlVar].replace(/\/+$/, '')
   return {
     kind: server.kind,
-    baseUrl: name === 'llamacpp' ? `${root.replace(/\/v1$/, '')}/v1` : root,
+    baseUrl: server.kind === 'openai' ? `${root.replace(/\/v1$/, '')}/v1` : root,
     apiKey: env[server.keyVar] || null
   }
 }
 
-/** A chat provider for chat.js. LLAMACPP_MODEL overrides `model` for llama.cpp. */
+/** A chat provider for chat.js, with an optional server-specific model override. */
 export function localChatProvider (name, { model, maxTokens, timeoutMs }, env = process.env) {
-  const chosen = name === 'llamacpp' ? env.LLAMACPP_MODEL || model : model
-  return { name, ...localServer(name, env), model: chosen, maxTokens, remote: false, timeoutMs }
+  const server = localServer(name, env)
+  const { modelVar } = LOCAL_SERVERS[name]
+  const chosen = (modelVar && env[modelVar]) || model
+  return { name, ...server, model: chosen, maxTokens, remote: false, timeoutMs }
 }
 
 /**
