@@ -72,4 +72,18 @@ describe('an index file shared by the server and the tools', () => {
     expect(await withFileLock(lock, async () => 'mine')).toBe('mine')
     expect(fs.existsSync(lock)).toBe(false)
   })
+
+  it('saves and reloads without leaking a copy of the index each time', async () => {
+    // faiss-node's toBuffer() and fromBuffer() leak: 30 rounds here would be about 350 MB.
+    const options = { dimension: 768, path: place(), model: MODEL }
+    const index = await VectorIndex.open(options)
+    for (let i = 0; i < 2000; i++) index.add(`doc-${i}`, Array.from({ length: 768 }, (_, j) => (i * j) % 7 + 1))
+    await index.save()
+    const before = process.memoryUsage().rss
+    for (let i = 0; i < 30; i++) {
+      await index.save()
+      await VectorIndex.load(options)
+    }
+    expect((process.memoryUsage().rss - before) / 1e6).toBeLessThan(200)
+  }, 30000)
 })

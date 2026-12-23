@@ -35,12 +35,14 @@ export async function withFileLock (lockPath, fn, { timeoutMs = 60000, now = () 
   }
 }
 
-/** Write to a temporary file, then rename over the target. */
-export async function writeWhole (file, data) {
+/** Have `write(tmp)` fill a temporary file, then rename it over the target. */
+export async function replaceWhole (file, write) {
   const tmp = `${file}.${process.pid}.tmp`
-  await fs.promises.writeFile(tmp, data)
+  await write(tmp)
   await fs.promises.rename(tmp, file)
 }
+
+export const writeWhole = (file, data) => replaceWhole(file, tmp => fs.promises.writeFile(tmp, data))
 
 /** The id of the last save recorded in a sidecar (null if none). */
 export async function savedWriteId (sidecarPath) {

@@ -24,10 +24,10 @@ Not added: three "make it easy to remove tasks" tasks, now done by the Archive b
 - [x] Intent: pass 3 (784 post reasons), the advisor's "To hand", dates on post reasons
 - [ ] Intent next: "serves" edges in a private graph view; prov: runs; a "Why written"
       section on Archive post pages
-- [ ] `ingest.js --embed-only` uses too much memory: to find the bookmarks without a vector it
-      loads every document's full text and builds the word index (SearchService.loadDocuments).
-      It was OOM-killed at 930 MB with the server in the same 1.5 GB container (2026-12-12);
-      a query for IRIs and the text composeText needs would do
+- [x] `ingest.js --embed-only` used too much memory (OOM-killed at 930 MB, 2026-12-12). The cause
+      was not the bookmarks' text (about 130 MB) but faiss-node: `toBuffer()` and `fromBuffer()`
+      leak a copy of the index on every save and load, in the server too. Now `write()` and
+      `read()`: a full run peaks at 339 MB, not 1,954 (2026-12-23)
 - [ ] Judge `bin/ask.js` on 10–20 real questions; tune `RAG_CONFIG`
 - [x] Hashtag edges in expansion (shared `#tags` through the links graph)
 - [x] Similarity edges and community summaries, as options (`docs/rag.md`)
