@@ -1,6 +1,7 @@
 import { esc } from '../../common/http/respond.js'
 import { formFields } from '../../common/http/write.js'
 import { newsPage, statusBadge, when, feedPath } from './common.js'
+import { inboxSection } from './inboxSection.js'
 
 /**
  * Managing subscriptions: add, import, the inbox of feeds found on your
@@ -59,36 +60,12 @@ ${list}
 </section>`
 }
 
-function suggestionLine (s, { canEdit }) {
-  const label = s.title || s.url
-  const found = s.source
-    ? `found on <a href="${esc(s.source.href)}">${esc(s.source.label)}</a>`
-    : s.foundOn ? `found on <a href="${esc(s.foundOn)}" rel="noopener noreferrer">${esc(s.foundOn)}</a>` : ''
-  const more = s.sources.length > 1 ? ` and ${s.sources.length - 1} more` : ''
-  const head = `${canEdit ? `<input type="checkbox" name="suggestions" value="${esc(s.id)}" data-group="inbox" aria-label="Tick ${esc(label)}"> ` : ''}<a href="${esc(s.url)}" rel="noopener noreferrer">${esc(label)}</a>`
-  return `<li class="feed-row"><h3>${head}</h3><p class="meta">${[s.title ? esc(s.url) : '', found + more].filter(Boolean).join(' · ')}</p></li>`
-}
-
-/** Feeds found on bookmarked pages, waiting to be subscribed to or dismissed. */
-function inboxSection (suggestions, { canEdit }) {
-  if (!suggestions?.length) return ''
-  const selectAll = canEdit && suggestions.length > 1 ? '<label class="select-all" hidden><input type="checkbox" data-select-all="inbox"> Select all</label>' : ''
-  const buttons = canEdit ? '<div class="item-actions"><button name="action" value="subscribe">Subscribe to ticked</button><button name="action" value="dismiss" class="secondary">Dismiss ticked</button></div>' : ''
-  return `<section aria-labelledby="inbox-heading">
-<h2 id="inbox-heading">Found on your bookmarks (${suggestions.length})</h2>
-<p class="meta">Feeds offered by pages you bookmarked. Subscribing reads them straight away; a dismissed one isn't suggested again.</p>
-${buttons}
-${selectAll}
-<ul class="feeds">${suggestions.map(s => suggestionLine(s, { canEdit })).join('')}</ul>
-</section>`
-}
-
-export function renderAdminPage ({ feeds, counts, suggestions = null, notice, polling, tabs, session }) {
+export function renderAdminPage ({ feeds, counts, suggestions = null, now = new Date(), notice, polling, tabs, session }) {
   const canEdit = Boolean(session?.user)
   const active = feeds.filter(f => !f.parked)
   const failing = feeds.filter(f => f.parked)
   const button = (action, label, { danger = false } = {}) => `<button name="action" value="${action}" class="${danger ? 'danger ' : ''}secondary"${danger ? ' data-confirm="Unsubscribe from the ticked feeds and delete their items?"' : ''}>${label}</button>`
-  const lists = `${inboxSection(suggestions, { canEdit })}
+  const lists = `${inboxSection(suggestions, { canEdit, now })}
 ${section({
     id: 'active',
     heading: 'Being read',

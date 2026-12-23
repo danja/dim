@@ -90,6 +90,20 @@ dead links. Pages looked at are remembered in `data/cache/feed-scan.json`,
 so Ctrl-C and run again carries on. The server shows new suggestions within
 a minute. In Docker: `docker compose exec app node bin/feed-scan.js`.
 
+A page can go on offering a feed that died years ago. To see which are alive:
+
+```sh
+node bin/feed-check.js               # read each feed not checked yet, once
+node bin/feed-check.js --limit 50    # in chunks
+node bin/feed-check.js --recheck     # check them all again
+```
+
+It notes when each feed last had a post, or why it couldn't be read, and
+subscribes to and dismisses nothing. **Manage feeds** then lists the ones
+with a post in the last year first (`suggestActiveDays`), newest post at the
+top, with the quiet, undated and failing ones folded away below. To clear a
+group: open it, **Select all**, **Dismiss ticked**.
+
 ## In the browser
 
 | URL | |

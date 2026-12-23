@@ -14,13 +14,15 @@ import { deleteSubjects, replaceDirect } from './writes.js'
  *
  *   dim:feed-suggestion/<hash16>  a dim:FeedSuggestion ; dim:suggestedFeed <url> ;
  *     dcterms:title ; dim:foundOn <page> ; dcterms:source <bookmark>… ;
- *     dcterms:created ; dim:suggestionStatus "new" | "dismissed"
+ *     dcterms:created ; dim:suggestionStatus "new" | "dismissed" ;
+ *     dim:feedChecked ; dim:latestPost ; dim:lastError   (bin/feed-check.js)
  *
  * Machine-found, so written directly (like poll status), not change-logged.
  */
 
 const { dim, rdf, dcterms } = NAMESPACES
 const STATUS = dim + 'suggestionStatus'
+const CHECK = { checked: dim + 'feedChecked', latest: dim + 'latestPost', error: dim + 'lastError' }
 export const suggestionId = url => createHash('sha256').update(url, 'utf8').digest('hex').slice(0, 16)
 
 export class FeedInbox {
@@ -42,6 +44,9 @@ export class FeedInbox {
       foundOn: r.foundOn ?? null,
       created: r.created ?? null,
       status: r.status,
+      checked: r.checked ?? null,
+      latest: r.latest ?? null,
+      error: r.error ?? null,
       sources: (r.sources ?? '').split(' ').filter(Boolean)
     }]))
     return this.suggestions
@@ -91,7 +96,7 @@ export class FeedInbox {
         continue
       }
       const id = suggestionId(feed.url)
-      const s = { id, iri: `${dim}feed-suggestion/${id}`, url: feed.url, title: feed.title, foundOn: pageUrl, created: this.now().toISOString(), status: 'new', sources: source ? [source] : [] }
+      const s = { id, iri: `${dim}feed-suggestion/${id}`, url: feed.url, title: feed.title, foundOn: pageUrl, created: this.now().toISOString(), status: 'new', checked: null, latest: null, error: null, sources: source ? [source] : [] }
       const subject = iri(s.iri)
       const triples = [
         `${subject} ${iri(rdf + 'type')} ${iri(dim + 'FeedSuggestion')} .`,
@@ -107,6 +112,18 @@ export class FeedInbox {
       added.push(s)
     }
     return { found: feeds.length, added }
+  }
+
+  /** What a check of the feed found: { latest: ISO date | null, error: string | null }. */
+  async recordCheck (s, { latest = null, error = null }) {
+    const at = this.now().toISOString()
+    const subject = iri(s.iri)
+    await replaceDirect(this.client, await this.news.graph(), s.iri, Object.values(CHECK), [
+      `${subject} ${iri(CHECK.checked)} ${typedLiteral(new Date(at))} .`,
+      ...(latest ? [`${subject} ${iri(CHECK.latest)} ${typedLiteral(new Date(latest))} .`] : []),
+      ...(error ? [`${subject} ${iri(CHECK.error)} ${literal(error.slice(0, 300))} .`] : [])
+    ])
+    Object.assign(s, { checked: at, latest, error })
   }
 
   /** Not interested: kept (so it isn't suggested again), hidden. */

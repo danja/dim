@@ -71,7 +71,7 @@ function setup () {
   const outline = { iri, slug: 'goals', nodes: new Map([['n1', { id: 'n1', iri: `${D}node/n1`, parent: iri, title: 'Fun', position: 1 }], ['n2', { id: 'n2', iri: `${D}node/n2`, parent: `${D}node/n1`, title: '[Band](/farelo/task/p2)', position: 1 }]]) }
   const added = []
   const outlines = { async outline () { return outline }, async createNode (o, n) { added.push(n); o.nodes.set('n3', { id: 'n3', iri: `${D}node/n3`, position: 1, ...n }); return n } }
-  const client = { async select (q) { return q.includes('suggestionStatus') ? [...decisions].map(([suggestion, status]) => ({ suggestion, status })) : rows }, async update () {} }
+  const client = { async select (q) { return q.includes('linkDecision') ? [...decisions].map(([suggestion, status]) => ({ suggestion, status })) : rows }, async update () {} }
   const goals = new GoalStore({ client, registry: { async isRegistered () { return true } }, outlines })
   goals.facets = { iriFromPath: p => T + p.slice(13) }
   const repository = {

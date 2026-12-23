@@ -276,9 +276,9 @@ dim:SuggestionShape a sh:NodeShape ;
     sh:property [ sh:path dim:reason ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:maxLength 200 ] ;
     sh:property [ sh:path dim:confidence ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
     sh:property [ sh:path dim:inferredBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] .
-dim:SuggestionStatusShape a sh:NodeShape ;
-    sh:targetSubjectsOf dim:suggestionStatus ;
-    sh:property [ sh:path dim:suggestionStatus ; sh:maxCount 1 ; sh:in ( "accepted" "reversed" "rejected" ) ; sh:message "A decision is accepted, reversed or rejected." ] .
+dim:LinkDecisionShape a sh:NodeShape ;
+    sh:targetSubjectsOf dim:linkDecision ;
+    sh:property [ sh:path dim:linkDecision ; sh:maxCount 1 ; sh:in ( "accepted" "reversed" "rejected" ) ; sh:message "A decision is accepted, reversed or rejected." ] .
 
 ## Wiki.
 dim:WikiPageShape a sh:NodeShape ;
@@ -314,6 +314,9 @@ dim:FeedSuggestionShape a sh:NodeShape ;
     sh:targetClass dim:FeedSuggestion ;
     sh:property [ sh:path dim:suggestedFeed ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:pattern "^https?://" ] ;
     sh:property [ sh:path dim:suggestionStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "new" "dismissed" ) ] ;
+    sh:property [ sh:path dim:feedChecked ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path dim:latestPost ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path dim:lastError ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
     sh:property [ sh:path dim:foundOn ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
     sh:property [ sh:path dcterms:title ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
     sh:property [ sh:path dcterms:created ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] .

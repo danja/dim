@@ -8,6 +8,9 @@ import Auth from '../../src/common/http/auth.js'
 import { createNewsFacet } from '../../src/news/index.js'
 import Poller from '../../src/news/Poller.js'
 import { NEWS_CONFIG } from '../../config/preferences.js'
+import { checkSuggestions } from '../../src/news/checkSuggestions.js'
+import { inboxSection } from '../../src/news/api/inboxSection.js'
+import ShapeValidator from '../../src/common/store/ShapeValidator.js'
 import { memoryNews, fakeFetch, NEWS_NOW } from './memoryNews.js'
 
 const B = 'http://purl.org/stuff/dim/bookmark/'
@@ -131,6 +134,53 @@ describe('scanning bookmarks for feeds', () => {
     calls.length = 0
     expect(await scanBookmarks({ docs, inbox, state, fetchImpl: impl, config, sleep: async () => {} })).toMatchObject({ pages: 0 })
     expect(calls).toEqual([])
+  })
+})
+
+describe('checking suggested feeds', () => {
+  const rss = (...dates) => `<rss version="2.0"><channel><title>T</title>${dates.map((d, i) => `<item><title>Post ${i}</title><link>https://x.example/${i}</link>${d ? `<pubDate>${new Date(d).toUTCString()}</pubDate>` : ''}</item>`).join('')}</channel></rss>`
+
+  it('notes the newest post or the error, sorts feeds into lists, and does each once', async () => {
+    const { inbox, updates } = await inboxOver()
+    for (const host of ['live', 'old', 'bare', 'html', 'gone', 'lost']) await inbox.addFromPage({ html: page(alt('/feed', `The ${host} one`)), pageUrl: `https://${host}.example/` })
+    const { impl, calls } = fakeFetch({
+      'https://live.example/feed': { body: rss('2020-01-01', '2026-09-01', '2031-01-01') }, // a date in the future is not a post
+      'https://old.example/feed': { body: rss('2019-05-01') },
+      'https://bare.example/feed': { body: rss(null) },
+      'https://html.example/feed': { body: '<html><body>Parked domain</body></html>' },
+      'https://gone.example/feed': { status: 404 }
+    })
+    const options = { inbox, fetchImpl: impl, sleep: async () => {}, now: () => NEWS_NOW }
+    expect(await checkSuggestions(options)).toEqual({ checked: 6, active: 1, quiet: 1, undated: 1, failed: 3 })
+    const byHost = Object.fromEntries((await inbox.list()).map(s => [new URL(s.url).hostname.split('.')[0], s]))
+    expect(byHost.live).toMatchObject({ latest: '2026-09-01T00:00:00.000Z', error: null, status: 'new' })
+    expect(byHost.gone.error).toBe('HTTP 404')
+    expect(byHost.lost.error).toBe('ENOTFOUND')
+    expect(updates.some(u => u.includes('latestPost') && u.includes('2026-09-01'))).toBe(true)
+    calls.length = 0
+    expect(await checkSuggestions(options)).toMatchObject({ checked: 0 })
+    expect(calls).toEqual([])
+
+    await inbox.addFromPage({ html: page(alt('/feed', 'New one')), pageUrl: 'https://new.example/' })
+    const html = inboxSection(await inbox.list(), { canEdit: true, now: NEWS_NOW })
+    const order = ['Posted in the last year (1)', 'The live one', 'Not checked yet (1)', 'Nothing for over a year (1)', 'No dates to go by (1)', 'Could not be read (3)'].map(t => html.indexOf(t))
+    expect(order.every((n, i) => n > (order[i - 1] ?? -1))).toBe(true)
+  })
+
+  it('has shapes that accept both kinds of suggestion', async () => {
+    const validator = await ShapeValidator.load()
+    const date = d => `"${d}"^^<http://www.w3.org/2001/XMLSchema#dateTime>`
+    const dim = 'http://purl.org/stuff/dim/'
+    const feed = `<${dim}feed-suggestion/1>`
+    const report = await validator.validateTriples([
+      `${feed} <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <${dim}FeedSuggestion> .`,
+      `${feed} <${dim}suggestedFeed> <https://a.example/feed> .`,
+      `${feed} <${dim}suggestionStatus> "new" .`,
+      `${feed} <${dim}feedChecked> ${date('2026-09-26T12:00:00Z')} .`,
+      `${feed} <${dim}latestPost> ${date('2026-09-01T00:00:00Z')} .`,
+      `<${dim}suggestion/1> <${dim}linkDecision> "accepted" .`
+    ])
+    expect(report.conforms).toBe(true)
   })
 })
 

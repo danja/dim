@@ -90,6 +90,7 @@ export const NEWS_CONFIG = {
   discoverSkipHosts: ['github.com', 'gist.github.com', 'gitlab.com'], // every page has a feed of little interest (commits)
   scanPagesPerHost: 3, // pages tried per site before giving up on it (stops at the first that has a feed)
   scanMaxBytes: 512 * 1024, // feed links are in the <head>; no need for the whole page
+  suggestActiveDays: 365, // a suggested feed with no post for longer is listed apart, as quiet (bin/feed-check.js)
   userAgent: 'dim-news/0.1 (+http://localhost:4110/about/crawler)'
 }
 

@@ -168,7 +168,7 @@ dim:suggestedFrom a owl:ObjectProperty ; rdfs:domain dim:Suggestion ; rdfs:range
 dim:suggestedTo a owl:ObjectProperty ; rdfs:domain dim:Suggestion ; rdfs:range dim:Task .
 dim:suggestedIn a owl:ObjectProperty ; rdfs:domain dim:Suggestion ;
     rdfs:comment "What the model was asked about: a project, or the Goals outline for links between projects." .
-dim:suggestionStatus a owl:DatatypeProperty ; rdfs:range xsd:string ;
+dim:linkDecision a owl:DatatypeProperty ; rdfs:range xsd:string ;
     rdfs:comment "The user's decision, in graph:facet/farelo: accepted, reversed (right, the other way round) or rejected. Absent: undecided." .
 
 ## Local clones (graph:source/clones, replaced by bin/clones.js on each run).
@@ -231,6 +231,10 @@ dim:FeedSuggestion a owl:Class ;
 dim:suggestedFeed a owl:ObjectProperty ; rdfs:domain dim:FeedSuggestion ; rdfs:comment "The feed's URL." .
 dim:foundOn a owl:ObjectProperty ; rdfs:domain dim:FeedSuggestion ; rdfs:comment "The page that offered the feed." .
 dim:suggestionStatus a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:comment "new or dismissed." .
+dim:feedChecked a owl:DatatypeProperty ; rdfs:domain dim:FeedSuggestion ; rdfs:range xsd:dateTime ;
+    rdfs:comment "When bin/feed-check.js last read the suggested feed. With dim:lastError if it could not." .
+dim:latestPost a owl:DatatypeProperty ; rdfs:domain dim:FeedSuggestion ; rdfs:range xsd:dateTime ;
+    rdfs:comment "The date of the newest post at the last check. Absent: the feed gave no dates, or has no posts." .
 dim:feedParked a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
     rdfs:comment "Set aside after failing: listed apart and not polled until tried again or returned." .
 dim:inFeed a owl:ObjectProperty ; rdfs:domain dim:FeedItem ; rdfs:range dim:Feed .

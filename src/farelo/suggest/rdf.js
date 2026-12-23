@@ -5,7 +5,7 @@ import { iri, literal } from '../../common/store/SPARQLHelper.js'
 /** Suggestions as triples (graph:alignment/suggested-links). */
 
 const { dim, rdf, xsd } = NAMESPACES
-export const STATUS = `${dim}suggestionStatus`
+export const STATUS = `${dim}linkDecision`
 
 /** The same suggestion has the same IRI on every run, so a decision on it holds. */
 export const suggestionIri = ({ kind, from, to }) => `${dim}suggestion/${createHash('sha1').update(`${kind} ${from} ${to}`).digest('hex').slice(0, 16)}`
