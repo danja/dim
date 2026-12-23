@@ -1,0 +1,3 @@
+# Remove what was suggested in one scope (a project, or the Goals outline).
+DELETE { GRAPH ${graph} { ?s ?p ?o } }
+WHERE  { GRAPH ${graph} { ?s dim:suggestedIn ${scope} ; ?p ?o } }

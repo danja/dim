@@ -1,6 +1,7 @@
 import { registerRoutes } from './api/routes.js'
 import { registerAdvisorRoutes } from '../advisor/api/routes.js'
 import { registerProjectRoutes } from './api/projectRoutes.js'
+import { registerSuggestedRoutes } from './api/suggestedRoutes.js'
 import { taskPath } from './api/common.js'
 import { STATES, STATE_LABELS } from './tasks.js'
 import { tokenise } from '../common/search/LexicalIndex.js'
@@ -16,9 +17,10 @@ import { plainText } from '../common/outline/OutlineParser.js'
  * projects: a ProjectStore (project details, /farelo/projects); clones: a
  * CloneStore (local clones, shown on projects), each optional. now: the clock
  * that decides which reviews are due. goals: a GoalStore (what a project or
- * task helps, shown on its page), optional.
+ * task helps, shown on its page), optional. suggestions: a SuggestionStore
+ * (links a model suggested, /farelo/suggested), optional.
  */
-export function createFareloFacet ({ store, rolls = null, rng, advisor = null, projects = null, clones = null, goals = null, now = () => new Date() }) {
+export function createFareloFacet ({ store, rolls = null, rng, advisor = null, projects = null, clones = null, goals = null, suggestions = null, now = () => new Date() }) {
   if (!store) throw new Error('Farelo needs a TaskStore')
   const label = task => plainText(task.title)
   return {
@@ -34,6 +36,7 @@ export function createFareloFacet ({ store, rolls = null, rng, advisor = null, p
       }
       registerRoutes(router, { store, rolls, rng, projects, clones, goals, ...ctx })
       if (projects) registerProjectRoutes(router, { store, projects, clones, now, ...ctx })
+      if (suggestions) registerSuggestedRoutes(router, { store, suggestions, ...ctx })
       if (advisor) {
         advisor.registry = ctx.registry
         registerAdvisorRoutes(router, { advisor, ...ctx })

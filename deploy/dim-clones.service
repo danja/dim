@@ -1,0 +1,17 @@
+# Scan the clones under ~/github into DIM (bin/clones.js), for the projects
+# pages. A user unit: no root needed. Started by dim-clones.timer:
+#   mkdir -p ~/.config/systemd/user
+#   cp deploy/dim-clones.service deploy/dim-clones.timer ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now dim-clones.timer
+# Edit first for another checkout: WorkingDirectory, the folder of clones and
+# the node path (with nvm it holds the Node version).
+
+[Unit]
+Description=DIM: scan the local clones
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/github/dim
+ExecStart=/home/danny/.nvm/versions/node/v26.15.0/bin/node bin/clones.js --root %h/github
+Nice=10

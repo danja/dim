@@ -130,6 +130,7 @@ describe('catalog', () => {
       search: { documents: new Map(), index: { size: 0 } },
       outlines: stub,
       tasks: stub,
+      suggestions: stub,
       rolls: stub,
       wiki: stub,
       news: { store: stub, poller: stub, inbox: stub },

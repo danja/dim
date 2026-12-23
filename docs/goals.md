@@ -47,6 +47,35 @@ reason in "What next?", with the strongest route as its text.
 
 `dim:dependsOn` is still the hard relation: it blocks. `prj:helps` never does.
 
+## Suggested links
+
+A graph is only useful with edges in it, and typing them all in is a chore. So a
+local model suggests some:
+
+```sh
+node --env-file=.env bin/suggest-links.js --dry-run            # print, write nothing
+node --env-file=.env bin/suggest-links.js                      # every active project
+node --env-file=.env bin/suggest-links.js --project "Synth"    # one project's tasks
+```
+
+- **Within each active project**, which tasks wait on which. The model sees titles
+  and the start of each note, and may only pick from that list.
+- **Between projects**, which help which, from each one's goal and its clone's README.
+- It takes a minute or three per project. `SUGGEST_CONFIG` sets the server
+  (`basalt`; also `llamacpp`, `ollama`). A model that isn't loaded is left alone.
+
+**Decide** at `/farelo/suggested` (linked from "What next?"):
+
+| Button | |
+|---|---|
+| Right | the task waits on the other; or the project is added under the one it helps in the Goals outline |
+| Other way round | the same link, turned round |
+| Wrong | not offered again, also after a rerun. **Undo** is under "Marked wrong" |
+
+A link that would close a circle is refused. Suggestions are in
+`graph:alignment/suggested-links`, replaced by each run; decisions are in
+`graph:facet/farelo`.
+
 ## As RDF
 
 `graph:alignment/goals` (personal data) is derived from the outline and replaced
@@ -67,4 +96,4 @@ Goals are in no public Ask scope. "Ask an LLM to talk it through" sends only
 outline, like any other.
 
 Code: `src/common/goals/` (`outlineGoals.js` reads the outline, `utility.js` is
-the arithmetic, `GoalStore.js` ties them to the stores).
+the arithmetic, `GoalStore.js` ties them to the stores) and `src/farelo/suggest/`.

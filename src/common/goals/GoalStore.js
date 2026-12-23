@@ -14,7 +14,7 @@ import { utilities, strongestRoute } from './utility.js'
  */
 
 const ID = 'goals'
-const EMPTY = Object.freeze({ edges: [], labels: new Map(), goals: new Set(), roots: [], empty: [] })
+const EMPTY = Object.freeze({ edges: [], labels: new Map(), goals: new Set(), places: new Map(), roots: [], empty: [] })
 // A task is worth what its project is.
 const PART_OF = 1
 
@@ -61,6 +61,16 @@ export class GoalStore {
     // One request, so no reader sees the graph empty in between.
     await this.client.update([dropGraphQuery(this.graph), ...(triples.length ? [insertDataQuery(this.graph, triples)] : [])].join(' ;\n'))
     this.written = text
+  }
+
+  /** Say that one task or project helps another: an item under the other's in the outline. */
+  async addHelp ({ from, to, actor }) {
+    const outline = await this.outlines.outline(this.config.outline)
+    const place = (await this.current()).places.get(to.iri)?.[0]
+    if (!outline || !place) throw Object.assign(new Error(`"${to.title}" isn't in the Goals outline yet: add it there first`), { status: 409 })
+    // Brackets would end the link early.
+    const label = from.title.replace(/[[\]]/g, '')
+    return this.outlines.createNode(outline, { parent: place, title: `[${label}](/farelo/task/${from.id})`, actor })
   }
 
   /** What one resource helps directly, for its page. → [{ iri, label, strength }] */

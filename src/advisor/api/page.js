@@ -65,7 +65,7 @@ function emptyGoalsNote (goals, href) {
   return `<p class="meta">Nothing is listed under ${goals.map(g => esc(g.label)).join(', ')}, so nothing here can help with ${goals.length === 1 ? 'it' : 'them'}. <a href="${esc(href)}">Add something in Goals</a></p>`
 }
 
-export function renderNext ({ ranked, closeCall, weights, contexts, total, emptyGoals = [], goalsHref = null, related, query, explanation = null, tabs, session }) {
+export function renderNext ({ ranked, closeCall, weights, contexts, total, emptyGoals = [], goalsHref = null, suggestedLinks = 0, related, query, explanation = null, tabs, session }) {
   const shown = ranked.map(r => r.task.id)
   const items = ranked.map((item, i) => `<li class="suggestion${i === 0 ? ' top' : ''}">
 <div class="suggestion-head"><span class="rank">${i + 1}</span><h2><a href="${taskPath(item.task)}">${titleHtml(item.task)}</a></h2><span class="score" title="score">${item.score.toFixed(1)}</span></div>
@@ -87,6 +87,7 @@ ${closeCall ? '<p class="close-call">It’s a close call at the top — <a href=
 ${ranked.length ? `<ol class="suggestions">${items}</ol>` : '<p class="muted">Nothing is ready: move tasks to To do (or finish what they wait on).</p>'}
 <p class="meta">${total} task${total === 1 ? '' : 's'} ready · showing the top ${ranked.length}</p>
 ${emptyGoalsNote(emptyGoals, goalsHref)}
+${suggestedLinks ? `<p class="meta"><a href="/farelo/suggested">${suggestedLinks} suggested link${suggestedLinks === 1 ? '' : 's'} to look at</a>: what waits on what</p>` : ''}
 ${said}
 ${ask}
 ${weightsTable(weights, session)}`

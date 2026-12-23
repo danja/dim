@@ -14,6 +14,7 @@ import GoalStore from './common/goals/GoalStore.js'
 import OutlineStore from './trestle/OutlineStore.js'
 import TaskStore from './farelo/TaskStore.js'
 import ProjectStore from './farelo/projects/ProjectStore.js'
+import SuggestionStore from './farelo/suggest/SuggestionStore.js'
 import CloneStore from './signals/CloneStore.js'
 import BlogArchive from './archive/BlogArchive.js'
 import WikiStore from './wiki/WikiStore.js'
@@ -75,6 +76,8 @@ export async function buildApp ({ config, projectRoot, env = process.env }) {
   const goals = new GoalStore({ client, registry, outlines })
   advisor.projects = projects
   advisor.goals = goals
+  const suggestions = new SuggestionStore({ client, repository, tasks, projects, goals })
+  advisor.suggestions = suggestions
   const rolls = new RollLog({ client, registry })
   // The Archive's collections, read only (src/archive). One not reachable →
   // empty, with the error on its page and /health (not counted), not a failed start.
@@ -83,12 +86,12 @@ export async function buildApp ({ config, projectRoot, env = process.env }) {
   // Why bookmarks were saved (docs/intent.md), with Danny's decisions.
   const intent = new IntentStore({ client, repository })
   advisor.intent = intent
-  const facets = createFacets({ search, autoEnrich, intent, outlines, tasks, rolls, wiki, news: { store: newsStore, poller, inbox }, blog, calendar: events, client, advisor, projects, clones, goals, archive, ask: { providers: askProviders(env), publicSites: publicSites(config.get('archive.collections')) } })
+  const facets = createFacets({ search, autoEnrich, intent, outlines, tasks, rolls, wiki, news: { store: newsStore, poller, inbox }, blog, calendar: events, client, advisor, projects, clones, goals, suggestions, archive, ask: { providers: askProviders(env), publicSites: publicSites(config.get('archive.collections')) } })
 
   const communities = await CommunityIndex.open(path.join(path.dirname(path.resolve(projectRoot, config.get('index.path'))), 'communities.json'))
   const topics = new TopicStore({ client })
   const hashtags = new HashtagStore({ client })
-  return { client, index, embeddings, search, autoEnrich, intent, related, topics, communities, hashtags, registry, repository, links, goals, stores: { outlines, tasks, projects, clones, archive, wiki, news: newsStore, posts, events, rolls }, inbox, poller, advisor, facets }
+  return { client, index, embeddings, search, autoEnrich, intent, related, topics, communities, hashtags, registry, repository, links, goals, suggestions, stores: { outlines, tasks, projects, clones, archive, wiki, news: newsStore, posts, events, rolls }, inbox, poller, advisor, facets }
 }
 
 /**

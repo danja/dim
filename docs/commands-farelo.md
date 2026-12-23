@@ -82,6 +82,8 @@ A roll that hits an empty number rolls again. Every roll is recorded
 | `POST /farelo/task/<id>/delete` | erase a task for good (no button; API only) |
 | `/farelo/projects` | every project by status, reviews due, clones with no project (`.json`) |
 | `/farelo/projects?repository=<url>` | the project of that repository with its open tasks: Markdown for an agent (`dim_get`), `.json`, or its page in a browser. Matches the project's Repository field in any git or web form. 404 if none has it |
+| `/farelo/suggested` | links between tasks and projects that a model suggested, to accept or reject (`.json`; `docs/goals.md`) |
+| `POST /farelo/suggested` | `suggestion` (IRI), `decision` = `accepted` \| `reversed` \| `rejected` \| `proposed` (undo) |
 | `/farelo/projects/review` | the next project due a review (`?skip=<id>,…`) |
 | `POST /farelo/projects` | `title`, and any project details: make a project |
 | `POST /farelo/task/<id>/project` | any of `kind`, `state`, `goal`, `why`, `reviewEvery`, `repository`, `clonePath` (a project only) |
@@ -135,6 +137,9 @@ a folder into `graph:source/clones`, replacing the last scan:
 node bin/clones.js --root ~/github --dry-run   # what it finds; writes nothing, needs no store
 node bin/clones.js --root ~/github             # or CLONES_ROOT=~/github
 ```
+
+`deploy/dim-clones.timer` runs it every three hours (a user unit: see the notes in
+`deploy/dim-clones.service`).
 
 For each: branch, changed files, commits not pushed (none counted without an
 upstream), the last commit, and the open items in its `TODO.md` (`- [ ]`) and

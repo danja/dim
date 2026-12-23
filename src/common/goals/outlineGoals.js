@@ -45,6 +45,7 @@ async function standsFor (node, { registry, origin }) {
 /**
  * → { edges: [{ from, to, strength }], labels: Map iri → text,
  *     goals: Set of iris that are the outline's own items,
+ *     places: Map iri → [the item IRIs that stand for it],
  *     roots: [iri], empty: [{ iri, label }] goals with nothing under them }
  */
 export async function outlineGoals (outline, { registry = null, origin = null } = {}) {
@@ -54,6 +55,7 @@ export async function outlineGoals (outline, { registry = null, origin = null } 
 
   const labels = new Map()
   const goals = new Set()
+  const places = new Map()
   const roots = new Set()
   const strongest = new Map()
   const parents = new Set()
@@ -61,6 +63,7 @@ export async function outlineGoals (outline, { registry = null, origin = null } 
     const me = meaning.get(node.iri)
     if (!labels.has(me.iri)) labels.set(me.iri, me.label)
     if (me.own) goals.add(me.iri)
+    places.set(me.iri, [...(places.get(me.iri) ?? []), node.iri])
     if (node.parent === outline.iri) {
       roots.add(me.iri)
       continue
@@ -75,5 +78,5 @@ export async function outlineGoals (outline, { registry = null, origin = null } 
     if (!before || STRENGTHS.indexOf(edge.strength) < STRENGTHS.indexOf(before.strength)) strongest.set(key, edge)
   }
   const empty = [...goals].filter(g => !parents.has(g)).map(g => ({ iri: g, label: labels.get(g) }))
-  return { edges: [...strongest.values()], labels, goals, roots: [...roots], empty }
+  return { edges: [...strongest.values()], labels, goals, places, roots: [...roots], empty }
 }

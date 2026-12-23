@@ -63,6 +63,8 @@ export const CATALOG = Object.freeze([
   w('/farelo/next/{id}/skip', '/farelo/next/ta1b2c/skip', 'Skip the advisor\'s pick', '{ rank? }'),
   w('/farelo/next/explain', '/farelo/next/explain', 'Ask for an explanation of the ranking', '{ ...context }'),
   w('/farelo/next/weights/reset', '/farelo/next/weights/reset', 'Reset the advisor\'s learned weights'),
+  r('/farelo/suggested(.json)', '/farelo/suggested.json', 'Links between tasks and projects that a model suggested, with the decisions on them'),
+  w('/farelo/suggested', '/farelo/suggested', 'Decide on a suggested link (the owner\'s judgement: ask before deciding)', '{ suggestion (IRI), decision = accepted|reversed|rejected|proposed }'),
   r('/farelo/projects(.json)', '/farelo/projects.json', 'Every project by status, with goal, progress and its clone'),
   r('/farelo/projects?repository=<url>', '/farelo/projects?repository=https://github.com/o/n', 'The project of one repository, with its open tasks'),
   r('/farelo/projects/review', '/farelo/projects/review', 'The next project due for review'),

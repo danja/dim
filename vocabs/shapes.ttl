@@ -266,6 +266,20 @@ dim:HelpsShape a sh:NodeShape ;
     sh:nodeKind sh:IRI ;
     sh:property [ sh:path prj:helps ; sh:minCount 1 ; sh:nodeKind sh:IRI ; sh:message "What helps something says so with prj:helps." ] .
 
+## Suggested links, and the decisions on them.
+dim:SuggestionShape a sh:NodeShape ;
+    sh:targetClass dim:Suggestion ;
+    sh:property [ sh:path dim:suggestedKind ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "dependsOn" "helps" ) ; sh:message "A suggestion is dependsOn or helps." ] ;
+    sh:property [ sh:path dim:suggestedFrom ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:pattern "^http://purl\\.org/stuff/dim/task/" ] ;
+    sh:property [ sh:path dim:suggestedTo ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:pattern "^http://purl\\.org/stuff/dim/task/" ] ;
+    sh:property [ sh:path dim:suggestedIn ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path dim:reason ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:maxLength 200 ] ;
+    sh:property [ sh:path dim:confidence ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
+    sh:property [ sh:path dim:inferredBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+dim:SuggestionStatusShape a sh:NodeShape ;
+    sh:targetSubjectsOf dim:suggestionStatus ;
+    sh:property [ sh:path dim:suggestionStatus ; sh:maxCount 1 ; sh:in ( "accepted" "reversed" "rejected" ) ; sh:message "A decision is accepted, reversed or rejected." ] .
+
 ## Wiki.
 dim:WikiPageShape a sh:NodeShape ;
     sh:targetClass dim:WikiPage ;

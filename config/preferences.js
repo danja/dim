@@ -188,6 +188,10 @@ export const GOALS_CONFIG = {
   neededBy: 0.95
 }
 
+// Suggested links between tasks and projects (bin/suggest-links.js). A local
+// server only. Reasoning models think before the answer: allow for it.
+export const SUGGEST_CONFIG = { server: 'basalt', maxTokens: 16000, timeoutMs: 600000 }
+
 // The archive (src/archive): outside writing read from its own dataset.
 export const ARCHIVE_CONFIG = {
   // Posts are held in memory this long before the blog's store is read again.

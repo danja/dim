@@ -158,6 +158,19 @@ dim:helpsGreatly a owl:ObjectProperty ; rdfs:subPropertyOf prj:helps ;
 dim:helpsSlightly a owl:ObjectProperty ; rdfs:subPropertyOf prj:helps ;
     rdfs:comment "Helps a little. Written beside prj:helps, never instead of it." .
 
+## Suggested links (graph:alignment/suggested-links, from bin/suggest-links.js).
+## Also used on them: dim:reason, dim:confidence, dim:inferredBy.
+dim:Suggestion a owl:Class ; rdfs:label "Suggested link" ;
+    rdfs:comment "A link between tasks or projects that a model suggested. Not a fact until accepted." .
+dim:suggestedKind a owl:DatatypeProperty ; rdfs:domain dim:Suggestion ; rdfs:range xsd:string ;
+    rdfs:comment "dependsOn or helps." .
+dim:suggestedFrom a owl:ObjectProperty ; rdfs:domain dim:Suggestion ; rdfs:range dim:Task .
+dim:suggestedTo a owl:ObjectProperty ; rdfs:domain dim:Suggestion ; rdfs:range dim:Task .
+dim:suggestedIn a owl:ObjectProperty ; rdfs:domain dim:Suggestion ;
+    rdfs:comment "What the model was asked about: a project, or the Goals outline for links between projects." .
+dim:suggestionStatus a owl:DatatypeProperty ; rdfs:range xsd:string ;
+    rdfs:comment "The user's decision, in graph:facet/farelo: accepted, reversed (right, the other way round) or rejected. Absent: undecided." .
+
 ## Local clones (graph:source/clones, replaced by bin/clones.js on each run).
 dim:Clone a owl:Class ; rdfs:label "Local clone" ;
     rdfs:comment "A git repository on this machine, as last scanned." .
@@ -293,15 +306,15 @@ dim:purpose a owl:ObjectProperty ; rdfs:domain dim:Interest ; rdfs:range skos:Co
     rdfs:comment "The kind of reason: a concept in dim:intent-kinds." .
 dim:towards a owl:ObjectProperty ; rdfs:domain dim:Interest ;
     rdfs:comment "What it was for: a project, outline heading, task or post DIM already has. Never an IRI a model made up." .
-dim:reason a owl:DatatypeProperty ; rdfs:domain dim:Interest ; rdfs:range xsd:string ;
+dim:reason a owl:DatatypeProperty ; rdfs:range xsd:string ;
     rdfs:comment "The reason in a sentence, at most 200 characters." .
 dim:evidence a owl:ObjectProperty ; rdfs:domain dim:Interest ;
     rdfs:comment "What the interest was inferred from: an outline heading, a tag, a post." .
 dim:evidenceText a owl:DatatypeProperty ; rdfs:domain dim:Interest ; rdfs:range xsd:string ;
     rdfs:comment "Evidence that has no IRI of its own, e.g. a tag: \"tag: to-learn\"." .
-dim:confidence a owl:DatatypeProperty ; rdfs:domain dim:Interest ; rdfs:range xsd:decimal ;
+dim:confidence a owl:DatatypeProperty ; rdfs:range xsd:decimal ;
     rdfs:comment "0 to 1: how sure the method was." .
-dim:inferredBy a owl:DatatypeProperty ; rdfs:domain dim:Interest ; rdfs:range xsd:string ;
+dim:inferredBy a owl:DatatypeProperty ; rdfs:range xsd:string ;
     rdfs:comment "How it was found: rules-v1, or a model id." .
 dim:interestStatus a owl:DatatypeProperty ; rdfs:domain dim:Interest ; rdfs:range xsd:string ;
     rdfs:comment "proposed, accepted or rejected." .

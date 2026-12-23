@@ -229,3 +229,15 @@ docker compose up -d --build app
 ```
 
 Then `/farelo/next` ranks by the Goals outline (`docs/goals.md`).
+
+## Scan the clones on a timer (2026-12-23)
+
+So the projects pages keep up with `~/github`. A user unit, no root:
+
+```sh
+mkdir -p ~/.config/systemd/user
+cp deploy/dim-clones.service deploy/dim-clones.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now dim-clones.timer
+systemctl --user start dim-clones && journalctl --user -u dim-clones -n 5
+```
