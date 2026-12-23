@@ -25,6 +25,16 @@ describe('feeds on a page', () => {
     expect(feedsOnPage('<a href="/rss.xml">RSS</a>', 'https://plain.example/')).toEqual([{ url: 'https://plain.example/rss.xml', title: null }])
     expect(feedsOnPage(page(''), 'https://none.example/')).toEqual([])
   })
+
+  it('sees through what WordPress puts on every post', () => {
+    const json = 'application/json'
+    const html = page(alt('/feed/', 'Synth &raquo; Feed') + alt('/feed/atom/', 'Atom', 'application/atom+xml') + alt('/2026/vco/feed/', 'VCO Kommentar-Feed') +
+      alt('/wp-json/oembed/1.0/embed?url=x', 'oEmbed (JSON)', json) + alt('/wp-json/wp/v2/posts/9', 'JSON', json) + alt('/index.php?rest_route=/wp/v2/posts/9', 'JSON', json) +
+      alt('https://public-api.wordpress.com/oembed/?format=json', null, json))
+    expect(feedsOnPage(html, 'https://synth.example/2026/vco/')).toEqual([{ url: 'https://synth.example/feed/', title: 'Synth » Feed' }])
+    expect(feedsOnPage(page(alt('/blog/feed/', 'Blog')), 'https://synth.example/blog')).toHaveLength(1)
+    expect(feedsOnPage(page(alt('/feed.json', 'JSON Feed', json)), 'https://synth.example/')).toHaveLength(1)
+  })
 })
 
 async function inboxOver () {
