@@ -1,7 +1,7 @@
 import { iri } from '../../common/store/SPARQLHelper.js'
 import QueryService from '../../common/store/QueryService.js'
 import { PROJECT_PREDICATES, projectTriples } from './rdf.js'
-import { EMPTY, applyDetails, ProjectError } from './rules.js'
+import { EMPTY, applyDetails, inactiveTasks, ProjectError } from './rules.js'
 
 /**
  * Project details (Phase 15) for the TaskStore's projects: kind, status,
@@ -37,6 +37,11 @@ export class ProjectStore {
     const all = await this.#all()
     return (await this.tasks.list()).filter(t => t.isProject)
       .map(project => ({ project, details: all.get(project.iri) ?? { ...EMPTY } }))
+  }
+
+  /** iris of the tasks in projects that aren't active: not for "What next?" or the dice. */
+  async inactive () {
+    return inactiveTasks(await this.tasks.list(), await this.#all())
   }
 
   async get (project) {

@@ -15,9 +15,10 @@ import { plainText } from '../common/outline/OutlineParser.js'
  * advisor: the "What next?" Advisor (src/advisor), mounted at /farelo/next.
  * projects: a ProjectStore (project details, /farelo/projects); clones: a
  * CloneStore (local clones, shown on projects), each optional. now: the clock
- * that decides which reviews are due.
+ * that decides which reviews are due. goals: a GoalStore (what a project or
+ * task helps, shown on its page), optional.
  */
-export function createFareloFacet ({ store, rolls = null, rng, advisor = null, projects = null, clones = null, now = () => new Date() }) {
+export function createFareloFacet ({ store, rolls = null, rng, advisor = null, projects = null, clones = null, goals = null, now = () => new Date() }) {
   if (!store) throw new Error('Farelo needs a TaskStore')
   const label = task => plainText(task.title)
   return {
@@ -27,7 +28,11 @@ export function createFareloFacet ({ store, rolls = null, rng, advisor = null, p
     types: { task: '/farelo/task/' },
 
     routes (router, ctx) {
-      registerRoutes(router, { store, rolls, rng, projects, clones, ...ctx })
+      if (goals) {
+        goals.facets = ctx.registry
+        goals.sync() // the RDF copy may be behind the outline (an edit from a tool)
+      }
+      registerRoutes(router, { store, rolls, rng, projects, clones, goals, ...ctx })
       if (projects) registerProjectRoutes(router, { store, projects, clones, now, ...ctx })
       if (advisor) {
         advisor.registry = ctx.registry

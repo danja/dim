@@ -17,10 +17,11 @@ import { byIri, eligibleForDice, pendingDependencies, comparePriority, DEFAULT_P
  *   age        waiting a long time (so nothing starves)
  *   skipped    you passed on it lately (-1 fading over ~3 days)
  *   dormant    its project has been quiet for two weeks or more (full at six)
+ *   utility    how much it helps your goals (src/common/goals), 0 to 1
  */
 
-export const FEATURES = Object.freeze(['priority', 'due', 'underway', 'fits', 'context', 'unblocks', 'ready', 'age', 'skipped', 'dormant'])
-export const DEFAULT_WEIGHTS = Object.freeze({ priority: 3, due: 3, underway: 1.5, fits: 2, context: 1, unblocks: 1.5, ready: 0.5, age: 0.5, skipped: 2, dormant: 1 })
+export const FEATURES = Object.freeze(['priority', 'due', 'underway', 'fits', 'context', 'unblocks', 'ready', 'age', 'skipped', 'dormant', 'utility'])
+export const DEFAULT_WEIGHTS = Object.freeze({ priority: 3, due: 3, underway: 1.5, fits: 2, context: 1, unblocks: 1.5, ready: 0.5, age: 0.5, skipped: 2, dormant: 1, utility: 3 })
 export const WEIGHT_RANGE = Object.freeze([0.1, 6])
 export const CLOSE_CALL = 0.05 // top two within 5%: offer the dice
 
@@ -34,7 +35,8 @@ function daysUntil (date, now) {
 
 /**
  * The feature values for one task, and why.
- * ctx: { now, minutes, context, index, waitingOn: Map iri→count, resources: Map iri→count, skips: Map iri→[iso] }
+ * ctx: { now, minutes, context, index, waitingOn: Map iri→count, resources: Map iri→count, skips: Map iri→[iso],
+ *   goals: { of (iri) → { value, route } } | null }
  */
 export function features (task, ctx) {
   const f = {}
@@ -83,6 +85,10 @@ export function features (task, ctx) {
   f.dormant = quiet >= 14 ? clamp((quiet - 14) / 28 + 0.5, 0, 1) : 0
   if (f.dormant) why.dormant = `its project has been quiet ${Math.floor(quiet)} days`
 
+  const helps = ctx.goals?.of(task.iri)
+  f.utility = helps?.value ?? 0
+  if (f.utility && helps.route.length) why.utility = `helps ${helps.route.join(' → ')}`
+
   for (const k of FEATURES) f[k] = round(f[k] ?? 0)
   return { values: f, why }
 }
@@ -93,9 +99,9 @@ export function scoreOf (values, weights) {
 
 /**
  * Eligible tasks (To do / Doing, not projects, dependencies done), best
- * first. → [{ task, score, values, reasons: [{ feature, text, points }] }]
+ * first; those in `exclude` (iris) are left out. → [{ task, score, values, reasons: [{ feature, text, points }] }]
  */
-export function rank (tasks, { weights = DEFAULT_WEIGHTS, now = new Date(), minutes = null, context = null, resources = new Map(), skips = new Map() } = {}) {
+export function rank (tasks, { weights = DEFAULT_WEIGHTS, now = new Date(), minutes = null, context = null, resources = new Map(), skips = new Map(), goals = null, exclude = new Set() } = {}) {
   const index = byIri(tasks)
   const waitingOn = new Map()
   for (const t of tasks) {
@@ -110,8 +116,8 @@ export function rank (tasks, { weights = DEFAULT_WEIGHTS, now = new Date(), minu
       if (key && at && (!projectActivity.has(key) || at > projectActivity.get(key))) projectActivity.set(key, at)
     }
   }
-  const ctx = { now, minutes, context, index, waitingOn, resources, skips, projectActivity }
-  return tasks.filter(t => eligibleForDice(t, index)).map(task => {
+  const ctx = { now, minutes, context, index, waitingOn, resources, skips, projectActivity, goals }
+  return tasks.filter(t => !exclude.has(t.iri) && eligibleForDice(t, index)).map(task => {
     const { values, why } = features(task, ctx)
     const reasons = FEATURES
       .map(k => ({ feature: k, text: why[k], points: round((weights[k] ?? 0) * values[k]) }))

@@ -6,7 +6,7 @@ import { MINUTES } from '../Advisor.js'
 
 /** "What next?" — the suggestions, why, what's related, and feedback buttons. */
 
-const LABELS = Object.freeze({ priority: 'Priority', due: 'Due soon', underway: 'Under way', fits: 'Fits your time', context: 'Your context', unblocks: 'Unblocks others', ready: 'Resources ready', age: 'Waiting long', skipped: 'Skipped lately', dormant: 'Quiet project' })
+const LABELS = Object.freeze({ priority: 'Priority', due: 'Due soon', underway: 'Under way', fits: 'Fits your time', context: 'Your context', unblocks: 'Unblocks others', ready: 'Resources ready', age: 'Waiting long', skipped: 'Skipped lately', dormant: 'Quiet project', utility: 'Helps your goals' })
 
 export function contextQuery ({ minutes, context }) {
   const p = new URLSearchParams()
@@ -59,7 +59,13 @@ ${reset}
 </details>`
 }
 
-export function renderNext ({ ranked, closeCall, weights, contexts, total, related, query, explanation = null, tabs, session }) {
+/** Goals nothing leads to: no task can be suggested for them, so say so. */
+function emptyGoalsNote (goals, href) {
+  if (!goals?.length || !href) return ''
+  return `<p class="meta">Nothing is listed under ${goals.map(g => esc(g.label)).join(', ')}, so nothing here can help with ${goals.length === 1 ? 'it' : 'them'}. <a href="${esc(href)}">Add something in Goals</a></p>`
+}
+
+export function renderNext ({ ranked, closeCall, weights, contexts, total, emptyGoals = [], goalsHref = null, related, query, explanation = null, tabs, session }) {
   const shown = ranked.map(r => r.task.id)
   const items = ranked.map((item, i) => `<li class="suggestion${i === 0 ? ' top' : ''}">
 <div class="suggestion-head"><span class="rank">${i + 1}</span><h2><a href="${taskPath(item.task)}">${titleHtml(item.task)}</a></h2><span class="score" title="score">${item.score.toFixed(1)}</span></div>
@@ -80,6 +86,7 @@ ${contextForm({ ...query, contexts })}
 ${closeCall ? '<p class="close-call">It’s a close call at the top — <a href="/farelo/dice">roll the dice</a> if you can’t choose.</p>' : ''}
 ${ranked.length ? `<ol class="suggestions">${items}</ol>` : '<p class="muted">Nothing is ready: move tasks to To do (or finish what they wait on).</p>'}
 <p class="meta">${total} task${total === 1 ? '' : 's'} ready · showing the top ${ranked.length}</p>
+${emptyGoalsNote(emptyGoals, goalsHref)}
 ${said}
 ${ask}
 ${weightsTable(weights, session)}`

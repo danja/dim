@@ -9,6 +9,7 @@
 @prefix prov:    <http://www.w3.org/ns/prov#> .
 @prefix schema:  <https://schema.org/> .
 @prefix sioc:    <http://rdfs.org/sioc/ns#> .
+@prefix prj:     <http://purl.org/stuff/project/> .
 
 dim:shapes a owl:Ontology ;
     rdfs:label "DIM validation shapes" ;
@@ -258,6 +259,12 @@ dim:ProjectShape a sh:NodeShape ;
     sh:property [ sh:path dim:reviewedAt ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
     sh:property [ sh:path dim:repository ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:pattern "^https?://" ; sh:message "One repository, as a web URL." ] ;
     sh:property [ sh:path dim:clonePath ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^/" ; sh:message "One clone path, absolute." ] .
+
+## Goals (graph:alignment/goals).
+dim:HelpsShape a sh:NodeShape ;
+    sh:targetSubjectsOf prj:helps, dim:helpsGreatly, dim:helpsSlightly ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path prj:helps ; sh:minCount 1 ; sh:nodeKind sh:IRI ; sh:message "What helps something says so with prj:helps." ] .
 
 ## Wiki.
 dim:WikiPageShape a sh:NodeShape ;

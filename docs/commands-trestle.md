@@ -75,3 +75,8 @@ Writes take a form (with the page's CSRF token) or JSON with
 The Markdown export round-trips: exporting the imported Workflowy outline
 and parsing it again gives the same 8,118 items. Notes are not in the
 Markdown export; the Turtle export has everything.
+
+## The Goals outline
+
+An outline with the slug `goals` says what helps what, and "What next?" uses
+it: see `docs/goals.md`.

@@ -176,6 +176,18 @@ export const PROJECT_CONFIG = {
   owners: ['danja']
 }
 
+/**
+ * Goals (src/common/goals): the outline that says what helps what, and how
+ * much worth passes along each kind of edge (0 to 1) from what is helped to
+ * what helps it. An item is #greatly or #slightly by a hashtag, else normal.
+ */
+export const GOALS_CONFIG = {
+  outline: 'goals',
+  strengths: { greatly: 0.95, normally: 0.8, slightly: 0.4 },
+  // From a task to the ones it waits on: without them it can't be done.
+  neededBy: 0.95
+}
+
 // The archive (src/archive): outside writing read from its own dataset.
 export const ARCHIVE_CONFIG = {
   // Posts are held in memory this long before the blog's store is read again.

@@ -4,7 +4,8 @@ import { PROVIDERS } from '../gnamgnam/enrich/summarise/providers.js'
  * Optional: ask an LLM to talk through the top suggestions. Advisory only —
  * it never changes the order. Uses the enrichment settings: the first
  * provider in LLM_PROVIDERS with a key, else LLM_BASE_URL/LLM_API_KEY/LLM_MODEL.
- * Task titles and reasons leave the machine; nothing else does.
+ * Task titles and reasons leave the machine; nothing else does. What a task
+ * is for (the utility reason) names personal goals, so only its weight goes.
  */
 
 export function llmConfig (env = process.env) {
@@ -17,8 +18,10 @@ export function llmConfig (env = process.env) {
   return null
 }
 
+const reasonText = r => r.feature === 'utility' ? `helps my goals (+${r.points.toFixed(1)})` : r.text
+
 export function explainPrompt (ranked, { minutes, context }) {
-  const lines = ranked.map((r, i) => `${i + 1}. ${r.task.title} — score ${r.score}; ${r.reasons.map(x => x.text).join('; ') || 'no particular reason'}`)
+  const lines = ranked.map((r, i) => `${i + 1}. ${r.task.title} — score ${r.score}; ${r.reasons.map(reasonText).join('; ') || 'no particular reason'}`)
   return `I am choosing what to work on next${minutes ? ` with about ${minutes} minutes` : ''}${context ? ` in context ${context}` : ''}. My task manager ranked these:
 
 ${lines.join('\n')}

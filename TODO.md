@@ -117,3 +117,12 @@ http://localhost:4110/mcp` with the write token: docs/mcp.md).
       health on a page), it reaching DIM (tools or agents there using `/mcp`), or both. Likely
       route either way: put it on the tailnet, so nothing new is public. If it should host the
       public end of the claude.ai connector, that and the item above are one job
+
+## Goals and dependencies (docs/goals.md)
+
+- [x] The Goals outline as a `prj:helps` graph, and utility in "What next?" (2026-12-23)
+- [ ] Rescan the clones on a timer; the jigdaw project's repository is now danja/jiggy
+- [ ] Go through the "someday" projects imported from the outline with Danny, and archive the
+      ones that were only headings (show the list first)
+- [ ] Suggested `dependsOn` and `helps` edges from task titles, TODO files and READMEs, to
+      accept or reject, like "Why did I save this?"

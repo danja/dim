@@ -7,6 +7,7 @@
 @prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
 @prefix schema:  <https://schema.org/> .
 @prefix sioc:    <http://rdfs.org/sioc/ns#> .
+@prefix prj:     <http://purl.org/stuff/project/> .
 
 dim: a owl:Ontology ;
     rdfs:label "DIM vocabulary" ;
@@ -114,7 +115,7 @@ dim:collapsed a owl:DatatypeProperty ; rdfs:domain dim:OutlineNode ; rdfs:range 
 ## ── Tasks (Farelo, graph:facet/farelo) ─────────────────────────────────
 ## A task's state is a concept in dim:task-states. A project is a task that
 ## others are dim:partOf. Getting Things Diced rolls are dim:Roll activities.
-dim:Task a owl:Class ; rdfs:label "Task" .
+dim:Task a owl:Class ; rdfs:subClassOf prj:Task ; rdfs:label "Task" .
 dim:Project a owl:Class ; rdfs:subClassOf dim:Task ; rdfs:label "Project" ;
     rdfs:comment "A task other tasks are part of; the board can be filtered by project." .
 dim:status a owl:ObjectProperty ; rdfs:domain dim:Task ; rdfs:range skos:Concept ;
@@ -124,7 +125,7 @@ dim:priority a owl:DatatypeProperty ; rdfs:domain dim:Task ; rdfs:range xsd:inte
 dim:due a owl:DatatypeProperty ; rdfs:domain dim:Task ; rdfs:range xsd:date .
 dim:estimate a owl:DatatypeProperty ; rdfs:domain dim:Task ; rdfs:range xsd:integer ;
     rdfs:comment "Expected effort in minutes." .
-dim:dependsOn a owl:ObjectProperty ; rdfs:domain dim:Task ; rdfs:range dim:Task ;
+dim:dependsOn a owl:ObjectProperty ; rdfs:subPropertyOf prj:dependsOn ; rdfs:domain dim:Task ; rdfs:range dim:Task ;
     rdfs:comment "Must be done first. A task with an unfinished dependency is not in the dice list." .
 dim:doneAt a owl:DatatypeProperty ; rdfs:domain dim:Task ; rdfs:range xsd:dateTime .
 dim:archivedAt a owl:DatatypeProperty ; rdfs:domain dim:Task ; rdfs:range xsd:dateTime ;
@@ -147,6 +148,15 @@ dim:repository a owl:ObjectProperty ;
     rdfs:comment "A project's or clone's repository, as a web URL (https://github.com/owner/name)." .
 dim:clonePath a owl:DatatypeProperty ; rdfs:range xsd:string ;
     rdfs:comment "Absolute path of a local git clone." .
+
+## ── Goals (graph:alignment/goals, from the Goals outline in Trestle) ──
+## The Project Vocabulary's own terms: prj:Goal, and prj:helps from anything
+## to what it helps. Soft, unlike dim:dependsOn: helping never blocks. The
+## graph is derived (src/common/goals) and replaced when the outline changes.
+dim:helpsGreatly a owl:ObjectProperty ; rdfs:subPropertyOf prj:helps ;
+    rdfs:comment "Helps more than most things do. Written beside prj:helps, never instead of it." .
+dim:helpsSlightly a owl:ObjectProperty ; rdfs:subPropertyOf prj:helps ;
+    rdfs:comment "Helps a little. Written beside prj:helps, never instead of it." .
 
 ## Local clones (graph:source/clones, replaced by bin/clones.js on each run).
 dim:Clone a owl:Class ; rdfs:label "Local clone" ;

@@ -51,7 +51,7 @@ contexts/tags, project, **waits on** (dependencies), a Markdown note
 ## Getting Things Diced — `/farelo/dice`
 
 The eligible tasks — **To do** or **Doing**, not a project, not waiting on
-anything — in priority order (then due date, then age); the top eleven get
+anything, not in a paused, someday or done project — in priority order (then due date, then age); the top eleven get
 the numbers 7, 6, 8, 5, 9, 4, 10, 3, 11, 2, 12, so priority 1 comes up one
 roll in six. **Roll**, then **Start it** (moves it to Doing). For the next
 roll choose:
@@ -115,7 +115,7 @@ Linked from the board (**Projects**) and from every project page.
 
 | Field | |
 |---|---|
-| Status | active, paused, someday or done; separate from the task's column on the board. None set counts as active |
+| Status | active, paused, someday or done; separate from the task's column on the board. None set counts as active. Only active projects' tasks are suggested or rolled for |
 | Kind | software (has a repository) or real-world (documented in DIM: describe it on a wiki page linked *part of* it) |
 | Goal | the current goal or milestone, one line |
 | Why | why it matters |
@@ -149,7 +149,8 @@ section below them; clones with no remote count as yours.
 ## What next? (`/farelo/next`)
 
 The advisor ranks the tasks that are ready (To do or Doing, not projects,
-nothing they wait on unfinished) and says why. It's also linked from the
+nothing they wait on unfinished, not in a paused, someday or done project)
+and says why. It's also linked from the
 board and shown as **Next up** on Squirt.
 
 - **Tell it your situation:** how much time you have (15 min … 2 h) and
@@ -171,6 +172,7 @@ board and shown as **Next up** on Squirt.
 | Waiting long | it has waited up to 60 days | 0.5 |
 | Skipped lately | you said "Not now" (takes away, fading over ~3 days) | 2 |
 | Quiet project | its project has seen no activity for two weeks (full at six) | 1 |
+| Helps your goals | it, or its project, helps something in the Goals outline (`docs/goals.md`) | 3 |
 
 - **Do this now:** moves the task to Doing and opens it. Picking something
   lower in the list teaches the advisor: the weights move a little toward
@@ -182,7 +184,7 @@ board and shown as **Next up** on Squirt.
   words.
 - **Close calls:** when the top two are within 5%, the page offers the dice.
 - **Ask an LLM to talk it through:** sends the top five titles and their
-  reasons to the LLM configured for enrichment (`LLM_PROVIDERS` or
+  reasons (but not which goals they help) to the LLM configured for enrichment (`LLM_PROVIDERS` or
   `LLM_BASE_URL`; see `docs/commands-gnamgnam.md`). It is a second opinion
   only; the order stays DIM's.
 

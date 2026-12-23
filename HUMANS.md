@@ -221,3 +221,11 @@ Agents that are already connected see the new tools after they reconnect.
 To let peasant use them, change `peasant:reader` to `peasant:editor` in
 `DIM_ACCOUNTS`, in `.env`, before the rebuild, and add the tools to the `tools`
 list in `~/.config/peasant/mcp.json`.
+
+## Rebuild for goals in "What next?" (2026-12-23)
+
+```sh
+docker compose up -d --build app
+```
+
+Then `/farelo/next` ranks by the Goals outline (`docs/goals.md`).
