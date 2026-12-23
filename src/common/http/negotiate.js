@@ -14,4 +14,9 @@ export function negotiate (suffix, acceptHeader = '') {
   return 'html'
 }
 
+/** Whether a request names Markdown first. Browsers and older callers never do. */
+export function prefersMarkdown (acceptHeader = '') {
+  return /^\s*text\/markdown\s*(,|$)/i.test(acceptHeader)
+}
+
 export default negotiate

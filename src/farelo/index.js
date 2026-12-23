@@ -14,9 +14,10 @@ import { plainText } from '../common/outline/OutlineParser.js'
 /**
  * advisor: the "What next?" Advisor (src/advisor), mounted at /farelo/next.
  * projects: a ProjectStore (project details, /farelo/projects); clones: a
- * CloneStore (local clones, shown on projects), each optional.
+ * CloneStore (local clones, shown on projects), each optional. now: the clock
+ * that decides which reviews are due.
  */
-export function createFareloFacet ({ store, rolls = null, rng, advisor = null, projects = null, clones = null }) {
+export function createFareloFacet ({ store, rolls = null, rng, advisor = null, projects = null, clones = null, now = () => new Date() }) {
   if (!store) throw new Error('Farelo needs a TaskStore')
   const label = task => plainText(task.title)
   return {
@@ -27,7 +28,7 @@ export function createFareloFacet ({ store, rolls = null, rng, advisor = null, p
 
     routes (router, ctx) {
       registerRoutes(router, { store, rolls, rng, projects, clones, ...ctx })
-      if (projects) registerProjectRoutes(router, { store, projects, clones, ...ctx })
+      if (projects) registerProjectRoutes(router, { store, projects, clones, now, ...ctx })
       if (advisor) {
         advisor.registry = ctx.registry
         registerAdvisorRoutes(router, { advisor, ...ctx })

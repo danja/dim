@@ -64,6 +64,7 @@ export const CATALOG = Object.freeze([
   w('/farelo/next/explain', '/farelo/next/explain', 'Ask for an explanation of the ranking', '{ ...context }'),
   w('/farelo/next/weights/reset', '/farelo/next/weights/reset', 'Reset the advisor\'s learned weights'),
   r('/farelo/projects(.json)', '/farelo/projects.json', 'Every project by status, with goal, progress and its clone'),
+  r('/farelo/projects?repository=<url>', '/farelo/projects?repository=https://github.com/o/n', 'The project of one repository, with its open tasks'),
   r('/farelo/projects/review', '/farelo/projects/review', 'The next project due for review'),
   w('/farelo/projects', '/farelo/projects', 'New project, with its details', '{ title, kind?, state?, goal?, why?, reviewEvery?, repository?, clonePath? } kind: software | real-world; state: active | paused | someday | done'),
   w('/farelo/task/{id}/project', '/farelo/task/ta1b2c/project', 'Edit a project\'s details', 'any of { kind, state, goal, why, reviewEvery, repository, clonePath }'),

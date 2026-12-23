@@ -81,6 +81,7 @@ A roll that hits an empty number rolls again. Every roll is recorded
 | `POST /farelo/task/<id>/restore` | bring an archived task back to its column |
 | `POST /farelo/task/<id>/delete` | erase a task for good (no button; API only) |
 | `/farelo/projects` | every project by status, reviews due, clones with no project (`.json`) |
+| `/farelo/projects?repository=<url>` | the project of that repository with its open tasks: Markdown for an agent (`dim_get`), `.json`, or its page in a browser. Matches the project's Repository field in any git or web form. 404 if none has it |
 | `/farelo/projects/review` | the next project due a review (`?skip=<id>,…`) |
 | `POST /farelo/projects` | `title`, and any project details: make a project |
 | `POST /farelo/task/<id>/project` | any of `kind`, `state`, `goal`, `why`, `reviewEvery`, `repository`, `clonePath` (a project only) |

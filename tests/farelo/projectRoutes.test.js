@@ -10,6 +10,9 @@ const P = 'http://purl.org/stuff/dim/task/'
 const task = (id, extra = {}) => ({ id, iri: P + id, title: `Task ${id}`, status: 'todo', priority: 3, created: '2026-12-01T00:00:00Z', position: 1, dependsOn: [], tags: [], ...extra })
 const clone = (name, extra = {}) => ({ name, path: `/home/u/github/${name}`, repository: `https://github.com/u/${name}`, branch: 'main', uncommitted: 0, ahead: 0, behind: 0, lastCommitAt: '2026-12-10T09:00:00Z', lastCommitMessage: 'Work', scannedAt: '2026-12-12T07:00:00Z', todo: [], inbox: [], ...extra })
 
+// Reviews fall due with time, so the pages and the store share a fixed clock.
+const now = () => new Date('2026-12-12T08:00:00Z')
+
 function stores ({ tasks, details = [], clones = [] }) {
   const store = {
     async graph () { return 'graph:facet/farelo' },
@@ -23,7 +26,7 @@ function stores ({ tasks, details = [], clones = [] }) {
     client: { async select () { return details } },
     repository: { async replace (w) { writes.push(w) } },
     tasks: store,
-    now: () => new Date('2026-12-12T08:00:00Z')
+    now
   })
   return { store, projects, writes, clones: { async list () { return clones } } }
 }
@@ -32,7 +35,7 @@ let servers = []
 async function listen (setup) {
   const search = { documents: new Map(), index: { size: 0 }, async facets () { return {} } }
   const services = { auth: new Auth({ token: TOKEN }), links: null }
-  const facets = [createGnamgnamFacet({ search }), createFareloFacet({ store: setup.store, projects: setup.projects, clones: setup.clones })]
+  const facets = [createGnamgnamFacet({ search }), createFareloFacet({ store: setup.store, projects: setup.projects, clones: setup.clones, now })]
   const server = createServer({ facets, defaultFacet: 'farelo', services })
   servers.push(server)
   await new Promise(resolve => server.listen(0, resolve))

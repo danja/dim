@@ -206,3 +206,18 @@ forwards 4110. Left for you:
    twice: change both, or delete one).
 2. `sudo docker compose up -d --build app` so the live DIM knows the account.
 
+
+## Rebuild for the MCP changes (2026-12-22)
+
+One rebuild covers the new task and note tools, the shorter descriptions and the
+per-account instructions:
+
+```sh
+docker compose up -d --build app
+```
+
+Agents that are already connected see the new tools after they reconnect.
+
+To let peasant use them, change `peasant:reader` to `peasant:editor` in
+`DIM_ACCOUNTS`, in `.env`, before the rebuild, and add the tools to the `tools`
+list in `~/.config/peasant/mcp.json`.

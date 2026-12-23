@@ -7,6 +7,8 @@ import { createWikiFacet } from '../../src/wiki/index.js'
 import { memoryWiki } from '../wiki/memoryWiki.js'
 import { CATALOG } from '../../src/mcp/catalog.js'
 import { htmlText } from '../../src/mcp/htmlText.js'
+import { callTool } from '../../src/mcp/tools.js'
+import { MCP_CONFIG } from '../../config/preferences.js'
 
 const TOKEN = 'test-token-0123456789abcdef'
 const AUTH = { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' }
@@ -14,7 +16,7 @@ const AUTH = { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/js
 let servers = []
 async function listen () {
   const { store } = memoryWiki()
-  const links = { async syncMentions () {}, async syncHashtags () {}, async linksOf () { return [] } }
+  const links = { async syncMentions () {}, async syncHashtags () {}, async linksOf () { return [] }, async linksOfMany () { return new Map() } }
   const search = { documents: new Map(), index: { size: 0 }, async facets () { return {} } }
   const facets = [createGnamgnamFacet({ search }), createWikiFacet({ store })]
   const server = createServer({ facets, defaultFacet: 'wiki', services: { auth: new Auth({ token: TOKEN }), links } })
@@ -50,7 +52,7 @@ describe('MCP endpoint', () => {
     const init = await (await rpc(base, 'initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 't', version: '1' } })).json()
     expect(init.result).toMatchObject({ protocolVersion: '2025-03-26', serverInfo: { name: 'dim' } })
     const listed = (await (await rpc(base, 'tools/list')).json()).result.tools
-    expect(listed.map(t => t.name)).toEqual(['dim_search', 'dim_context', 'dim_get', 'dim_write', 'dim_endpoints'])
+    expect(listed.map(t => t.name)).toEqual(['dim_search', 'dim_context', 'dim_get', 'dim_write', 'dim_add_task', 'dim_move_task', 'dim_save_note', 'dim_endpoints'])
     expect(listed.every(t => t.inputSchema.type === 'object' && !('run' in t))).toBe(true)
     const note = await fetch(`${base}/mcp`, { method: 'POST', headers: AUTH, body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) })
     expect(note.status).toBe(202)
@@ -75,6 +77,32 @@ describe('MCP endpoint', () => {
     const stale = await call(base, 'dim_write', { path: '/wiki/page/home', body: { title: 'Home', content: 'x', base: 0 } })
     expect(stale.isError).toBe(true)
     expect(stale.content[0].text).toMatch(/^HTTP 409/)
+  })
+
+  it('searches and gathers context as short text on request, JSON otherwise', async () => {
+    const base = await listen()
+    await call(base, 'dim_write', { path: '/wiki/page/home', body: { title: 'Home', content: 'Hello there', base: 0 } })
+    for (const name of ['dim_search', 'dim_context']) {
+      expect(JSON.parse((await call(base, name, { q: 'home' })).content[0].text)).toHaveProperty('query', 'home')
+      const text = (await call(base, name, { q: 'home', format: 'text' })).content[0].text
+      expect(text).toContain('Home [wiki]\n/wiki/page/home')
+      expect(text).not.toMatch(/purl\.org|score|[{}]/)
+      expect((await call(base, name, { q: 'home', format: 'xml' })).isError).toBe(true)
+    }
+    const refused = await call(base, 'dim_context', { q: '', format: 'text' })
+    expect(refused.isError).toBe(true)
+    expect(refused.content[0].text).toMatch(/^HTTP 400/)
+  })
+
+  it('limits a search that names no limit, and keeps one that does', async () => {
+    const asked = async (args) => {
+      let url
+      const fetch = async (u) => { url = new URL(u); return new Response('{}', { headers: { 'content-type': 'application/json' } }) }
+      await callTool({ fetch, base: 'http://dim', authorization: 'x' }, 'dim_search', { q: 'owl', ...args })
+      return url.searchParams.get('limit')
+    }
+    expect(await asked({})).toBe(String(MCP_CONFIG.searchLimit))
+    expect(await asked({ limit: 40 })).toBe('40')
   })
 
   it('will not be used to log in, out or reach itself, or leave the server', async () => {

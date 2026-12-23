@@ -114,6 +114,11 @@ export const RAG_CONFIG = {
   communities: { enabled: false, k: 2, minScore: 0.5, memberBoost: 0.5, memberLimit: 5, minSize: 3, summaryModel: 'qwen2.5:3b', summaryTokens: 250, summaryTimeoutMs: 120000, summaryMembers: 25 }
 }
 
+/** The tools agents get (src/mcp). */
+export const MCP_CONFIG = {
+  searchLimit: 10 // dim_search results when none is asked for; 30 came to about 11,000 characters
+}
+
 /** The Ask tab (src/ask): a chat over graph RAG, answered by a local model or a hosted one. */
 export const ASK_CONFIG = {
   model: 'qwen2.5:3b',
