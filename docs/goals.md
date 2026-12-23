@@ -76,6 +76,18 @@ A link that would close a circle is refused. Suggestions are in
 `graph:alignment/suggested-links`, replaced by each run; decisions are in
 `graph:facet/farelo`.
 
+## Tasks from TODO files
+
+Most open work on software projects is in their own `TODO.md`. `/farelo/suggested/tasks`
+lists the open items from each active project's clone, up to 30 a project, as last scanned by
+`bin/clones.js`. No model is involved.
+
+- **Add as a task** makes one in that project, titled with the item's bold lead or first
+  sentence, with the whole item in its note.
+- **Not here** hides it, also when its details are reworded.
+- The file is never changed, and ticking the item there doesn't finish the task here.
+- Items that are tasks already (same title), ticked, or under "Definition of done" aren't shown.
+
 ## As RDF
 
 `graph:alignment/goals` (personal data) is derived from the outline and replaced

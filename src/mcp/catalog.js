@@ -65,6 +65,8 @@ export const CATALOG = Object.freeze([
   w('/farelo/next/weights/reset', '/farelo/next/weights/reset', 'Reset the advisor\'s learned weights'),
   r('/farelo/suggested(.json)', '/farelo/suggested.json', 'Links between tasks and projects that a model suggested, with the decisions on them'),
   w('/farelo/suggested', '/farelo/suggested', 'Decide on a suggested link (the owner\'s judgement: ask before deciding)', '{ suggestion (IRI), decision = accepted|reversed|rejected|proposed }'),
+  r('/farelo/suggested/tasks(.json)', '/farelo/suggested/tasks.json', 'Open TODO.md items of active projects that are not tasks yet'),
+  w('/farelo/suggested/tasks', '/farelo/suggested/tasks', 'Add a TODO.md item as a task, or wave it away (the owner\'s judgement: ask before deciding)', '{ suggestion (IRI), decision = accepted|rejected|proposed }'),
   r('/farelo/projects(.json)', '/farelo/projects.json', 'Every project by status, with goal, progress and its clone'),
   r('/farelo/projects?repository=<url>', '/farelo/projects?repository=https://github.com/o/n', 'The project of one repository, with its open tasks'),
   r('/farelo/projects/review', '/farelo/projects/review', 'The next project due for review'),

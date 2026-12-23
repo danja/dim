@@ -84,6 +84,8 @@ A roll that hits an empty number rolls again. Every roll is recorded
 | `/farelo/projects?repository=<url>` | the project of that repository with its open tasks: Markdown for an agent (`dim_get`), `.json`, or its page in a browser. Matches the project's Repository field in any git or web form. 404 if none has it |
 | `/farelo/suggested` | links between tasks and projects that a model suggested, to accept or reject (`.json`; `docs/goals.md`) |
 | `POST /farelo/suggested` | `suggestion` (IRI), `decision` = `accepted` \| `reversed` \| `rejected` \| `proposed` (undo) |
+| `/farelo/suggested/tasks` | open `TODO.md` items of active projects that aren't tasks yet (`.json`) |
+| `POST /farelo/suggested/tasks` | `suggestion` (IRI), `decision` = `accepted` (makes the task) \| `rejected` \| `proposed` (undo) |
 | `/farelo/projects/review` | the next project due a review (`?skip=<id>,…`) |
 | `POST /farelo/projects` | `title`, and any project details: make a project |
 | `POST /farelo/task/<id>/project` | any of `kind`, `state`, `goal`, `why`, `reviewEvery`, `repository`, `clonePath` (a project only) |

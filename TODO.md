@@ -123,8 +123,8 @@ http://localhost:4110/mcp` with the write token: docs/mcp.md).
 - [x] The Goals outline as a `prj:helps` graph, and utility in "What next?" (2026-12-23)
 - [x] Rescan the clones (2026-12-23), with a timer to install (HUMANS.md); the jigdaw project's
       repository is now danja/jiggy
-- [ ] Go through the "someday" projects imported from the outline with Danny, and archive the
+- [x] Go through the "someday" projects imported from the outline with Danny, and archive the
       ones that were only headings (show the list first)
 - [x] Suggested `dependsOn` and `helps` links from task titles, notes and READMEs, to accept or
       reject at /farelo/suggested (`bin/suggest-links.js`, 2026-12-23)
-- [ ] Suggest tasks from the clones' TODO files, which hold most of the open work
+- [x] Suggest tasks from the clones' TODO files, at /farelo/suggested/tasks (2026-12-23)

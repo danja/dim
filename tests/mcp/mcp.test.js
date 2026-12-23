@@ -131,6 +131,7 @@ describe('catalog', () => {
       outlines: stub,
       tasks: stub,
       suggestions: stub,
+      todo: stub,
       rolls: stub,
       wiki: stub,
       news: { store: stub, poller: stub, inbox: stub },

@@ -21,7 +21,7 @@ ${buttons}
 </li>`
 }
 
-export function renderSuggested ({ suggestions, tasks, tabs, session }) {
+export function renderSuggested ({ suggestions, tasks, todo = false, tabs, session }) {
   const projects = new Map(tasks.filter(t => t.isProject).map(t => [t.iri, t]))
   const open = suggestions.filter(s => s.status === 'proposed')
   const wrong = suggestions.filter(s => s.status === 'rejected')
@@ -29,6 +29,7 @@ export function renderSuggested ({ suggestions, tasks, tabs, session }) {
   const body = `<nav class="crumbs" aria-label="Breadcrumbs"><a href="/farelo/">Tasks</a> › <a href="/farelo/next">What next?</a></nav>
 <h1>Suggested links</h1>
 <p>What a local model thinks waits on, or helps, what. Nothing counts until you say it’s right: then a task waits on the other, or a project is added under the one it helps in <a href="/trestle/outline/goals">Goals</a>.</p>
+${todo ? '<p><a href="/farelo/suggested/tasks">Tasks from TODO files</a></p>' : ''}
 ${open.length ? list(open) : '<p class="muted">Nothing to look at. <code>bin/suggest-links.js</code> looks for more.</p>'}
 ${wrong.length ? `<details><summary>Marked wrong (${wrong.length})</summary>${list(wrong)}</details>` : ''}`
   return page({ title: 'Suggested links', body, tabs, session })

@@ -18,9 +18,10 @@ import { plainText } from '../common/outline/OutlineParser.js'
  * CloneStore (local clones, shown on projects), each optional. now: the clock
  * that decides which reviews are due. goals: a GoalStore (what a project or
  * task helps, shown on its page), optional. suggestions: a SuggestionStore
- * (links a model suggested, /farelo/suggested), optional.
+ * (links a model suggested, /farelo/suggested), todo: a TodoSuggestions (tasks
+ * from TODO.md files, shown beside them), optional.
  */
-export function createFareloFacet ({ store, rolls = null, rng, advisor = null, projects = null, clones = null, goals = null, suggestions = null, now = () => new Date() }) {
+export function createFareloFacet ({ store, rolls = null, rng, advisor = null, projects = null, clones = null, goals = null, suggestions = null, todo = null, now = () => new Date() }) {
   if (!store) throw new Error('Farelo needs a TaskStore')
   const label = task => plainText(task.title)
   return {
@@ -36,7 +37,7 @@ export function createFareloFacet ({ store, rolls = null, rng, advisor = null, p
       }
       registerRoutes(router, { store, rolls, rng, projects, clones, goals, ...ctx })
       if (projects) registerProjectRoutes(router, { store, projects, clones, now, ...ctx })
-      if (suggestions) registerSuggestedRoutes(router, { store, suggestions, ...ctx })
+      if (suggestions) registerSuggestedRoutes(router, { store, suggestions, todo, ...ctx })
       if (advisor) {
         advisor.registry = ctx.registry
         registerAdvisorRoutes(router, { advisor, ...ctx })
