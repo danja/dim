@@ -62,6 +62,19 @@ How polling behaves (`NEWS_CONFIG` in `config/preferences.js`):
 - **New subscriptions:** items older than 14 days start as read, so a new
   feed doesn't bury the river.
 
+- **Old posts:** posts older than `retentionDays` aren't stored, except a new
+  feed's newest 5 (`firstPollKeep`), to show what it's like.
+- **Quiet feeds:** no post for 30 days (`quietAfterDays`): asked once a day,
+  not hourly.
+
+## Unsubscribing from the river
+
+Each item in the river has an **Unsubscribe** button (for the owner). The feed
+and its items go at once, with an **Undo** that subscribes again; it asks
+first only when some of the items are starred. A feed you unsubscribe from
+isn't suggested again from your bookmarks. Undo fetches the feed afresh, so
+tags, a changed title and stars on its items are lost.
+
 ## Feeds found on your bookmarks (the inbox)
 
 When a bookmark is saved in DIM (Squirt, **Save as bookmark**) its page is

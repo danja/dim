@@ -36,7 +36,7 @@ ${tags.length ? `<label>Tag <select name="tag"><option value="">any</option>${ta
 }
 
 /** The list itself, shared by the river and a feed's page. */
-export function renderItemList ({ items, more, feeds, query, session, returnPath, basePath = '/news/', bookmarked = null }) {
+export function renderItemList ({ items, more, feeds, query, session, returnPath, basePath = '/news/', bookmarked = null, counts = null }) {
   if (!items.length) {
     return `<p class="muted">${(query.view ?? 'unread') === 'unread' ? 'Nothing unread.' : 'No items.'}${feeds.size ? '' : ' Add feeds on the <a href="/news/admin">Manage feeds</a> page.'}</p>`
   }
@@ -45,19 +45,26 @@ export function renderItemList ({ items, more, feeds, query, session, returnPath
     : ''
   const last = items.at(-1)
   const older = more ? `<p><a class="button" href="${basePath}${riverQuery({ ...query, before: last.published ?? last.firstSeen })}">Older →</a></p>` : ''
-  return `<ol class="river">${items.map(i => itemRow(i, { feeds, session, returnPath, bookmarked })).join('\n')}</ol>
+  return `<ol class="river">${items.map(i => itemRow(i, { feeds, session, returnPath, bookmarked, counts })).join('\n')}</ol>
 ${markAll}
 ${older}`
 }
 
-export function renderRiver ({ items, more, forYou = false, feeds, feedList, tags, unread, found = 0, query, polling, tabs, session, returnPath, bookmarked = null }) {
+/** After unsubscribing without the script: say so, and offer to go back. */
+function undoNotice ({ title, url }, session) {
+  if (session?.role !== 'owner') return ''
+  return `<div class="undo" role="status"><p>Unsubscribed from ${esc(title || url)}.</p><form method="post" action="/news/feeds">${formFields(session, '/news/')}<input type="hidden" name="url" value="${esc(url)}"><button class="secondary">Undo</button></form></div>`
+}
+
+export function renderRiver ({ items, more, forYou = false, feeds, feedList, tags, unread, counts, found = 0, unsubscribed = null, query, polling, tabs, session, returnPath, bookmarked = null }) {
   const failing = feedList.filter(f => f.parked).length
-  const counts = [String(feedList.length), failing ? `${failing} failing` : '', found ? `${found} found` : ''].filter(Boolean).join(', ')
-  const body = `<div class="news-head"><h1>News</h1><a href="/news/admin">Manage feeds (${counts})</a></div>
+  const totals = [String(feedList.length), failing ? `${failing} failing` : '', found ? `${found} found` : ''].filter(Boolean).join(', ')
+  const body = `<div class="news-head"><h1>News</h1><a href="/news/admin">Manage feeds (${totals})</a></div>
+${unsubscribed ? undoNotice(unsubscribed, session) : ''}
 ${polling ? '<p class="meta" role="status">Polling feeds in the background; reload in a minute.</p>' : ''}
 ${filters({ query, feedList, tags, unread, forYou })}
 ${query.view === 'foryou' ? '<p class="meta">Unread items closest to your own bookmarks, pages and tasks first (new items are scored as the related index syncs).</p>' : ''}
-${renderItemList({ items, more, feeds, query, session, returnPath, bookmarked })}`
+${renderItemList({ items, more, feeds, query, session, returnPath, bookmarked, counts })}`
   return newsPage({ title: 'News', body, tabs, session })
 }
 

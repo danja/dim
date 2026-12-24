@@ -67,7 +67,10 @@ export function registerAdminRoutes (router, { store, poller, inbox = null, tabs
     }
     if (action === 'delete') {
       let items = 0
-      for (const f of ticked) items += await store.deleteFeed(f, identity.user)
+      for (const f of ticked) {
+        items += await store.deleteFeed(f, identity.user)
+        await inbox?.noteUnsubscribed(f)
+      }
       return done(`Deleted ${plural(ticked.length, 'feed')} and ${items} items.`)
     }
     throw Object.assign(new Error(`Unknown action "${action}"`), { status: 400 })

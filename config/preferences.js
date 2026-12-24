@@ -83,7 +83,10 @@ export const NEWS_CONFIG = {
   maxBytes: 5 * 1024 * 1024,
   maxItemsPerPoll: 100, // newest first; a feed dumping its archive is capped
   firstPollUnreadDays: 14, // on subscribing, older items start as read
-  retentionDays: 90, // prune: items first seen longer ago go, unless starred
+  retentionDays: 90, // prune: items first seen longer ago go, unless starred; posts older than this aren't stored
+  firstPollKeep: 5, // except a new subscription's newest few, however old, to show what it's like
+  quietAfterDays: 30, // no post for this long: polled only every quietPollMinutes
+  quietPollMinutes: 24 * 60,
   parkAfterFailures: 3, // failures in a row before a feed is set aside (refused and gone: at once)
   // Feeds found on bookmarked pages (the feed inbox; bin/feed-scan.js):
   discoverMaxPerPage: 3, // a page's own feeds, comment feeds left out

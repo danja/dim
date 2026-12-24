@@ -216,4 +216,39 @@ describe('the inbox on Manage feeds', () => {
     expect(await inbox.list()).toEqual([])
     await poller.running
   })
+
+  it('unsubscribes from the river, offers to undo, and does not suggest the feed again', async () => {
+    const { inbox, store } = await inboxOver()
+    const rss = '<rss version="2.0"><channel><title>Synth</title><item><title>A VCO</title><link>https://synth.example/vco</link><pubDate>Fri, 25 Sep 2026 10:00:00 +0000</pubDate></item></channel></rss>'
+    const { impl } = fakeFetch({ 'https://synth.example/feed': { body: rss } })
+    const poller = new Poller({ store, config: { ...NEWS_CONFIG, perHostIntervalMs: 0 }, fetchImpl: impl, now: () => NEWS_NOW, sleep: async () => {} })
+    const auth = new Auth({ token: TOKEN, accounts: [{ id: 'helper', role: 'editor', token: 'helper-token-0123456789' }] })
+    const server = createServer({ facets: [createNewsFacet({ store, poller, inbox, fetchImpl: impl })], defaultFacet: 'news', services: { auth, repository: store.repository } })
+    servers.push(server)
+    await new Promise(resolve => server.listen(0, resolve))
+    const base = `http://localhost:${server.address().port}`
+    const as = (token, accept = 'text/html') => ({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: accept })
+    const river = (token = TOKEN, path = '/news/') => fetch(base + path, { headers: as(token) }).then(r => r.text())
+    const post = (path, body, accept) => fetch(base + path, { method: 'POST', redirect: 'manual', headers: as(TOKEN, accept), body: JSON.stringify(body) })
+
+    await post('/news/feeds', { url: 'https://synth.example/feed' }, 'application/json')
+    const [feed] = await store.feedList()
+    expect(await river()).toContain(`action="/news/feed/${feed.slug}/delete"`)
+    expect(await river()).not.toContain('data-confirm="Unsubscribe from')
+    expect(await river('helper-token-0123456789')).not.toContain('class="unsubscribe"')
+    expect(await (await fetch(`${base}/news/`)).text()).not.toContain('class="unsubscribe"')
+    await store.setFlags((await store.itemList()).items, { starred: true })
+    expect(await river()).toContain('1 of them starred?')
+
+    expect(await (await post(`/news/feed/${feed.slug}/delete`, {}, 'application/json')).json()).toEqual({ ok: true, deleted: 1, title: 'Synth', url: 'https://synth.example/feed', unread: 0 })
+    expect((await inbox.addFromPage({ html: page(alt('/feed')), pageUrl: 'https://synth.example/vco' })).added).toEqual([])
+    const [gone] = await inbox.list({ status: 'dismissed' })
+    const back = await river(TOKEN, `/news/?unsubscribed=${gone.id}`)
+    expect(back).toContain('Unsubscribed from Synth.')
+    expect(back).toContain('name="url" value="https://synth.example/feed"')
+
+    await post('/news/feeds', { url: gone.url }, 'application/json') // Undo
+    expect(await store.feedList()).toHaveLength(1)
+    expect(await inbox.list({ status: 'dismissed' })).toEqual([])
+  })
 })

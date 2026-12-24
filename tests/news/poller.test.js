@@ -154,4 +154,31 @@ describe('Poller', () => {
     expect(refused).toMatchObject({ parked: false, failures: 0, nextPoll: null })
     expect(poller.isDue(refused)).toBe(true)
   })
+
+  it('leaves nothing behind for a feed unsubscribed from while it is being read', async () => {
+    const table = { 'https://b.org/f': { body: rss } }
+    const { store, ...made } = await setup(table)
+    const feed = await store.addFeed({ url: 'https://a.org/f', title: 'A' }, 'test')
+    table[feed.url] = () => { store.feeds.delete(feed.slug); return { body: rss } } // unsubscribed while the request is out
+    expect(await made.poller.pollFeed(feed)).toEqual({ status: 'removed', fresh: 0 })
+    const b = await store.addFeed({ url: 'https://b.org/f', title: 'B' }, 'test')
+    await store.deleteFeed(b, 'test')
+    made.calls.length = 0
+    expect(await made.poller.pollDue({ feeds: [b] })).toMatchObject({ polled: 0 }) // still queued from before
+    expect(made.calls).toEqual([])
+    expect((await store.itemList({ view: 'all' })).items).toEqual([])
+  })
+
+  it('stores a few old posts of a new feed, never again once pruned, and asks a quiet feed daily', async () => {
+    const posts = years => `<rss version="2.0"><channel><title>Q</title>${years.map(y => `<item><title>In ${y}</title><link>https://q.org/${y}</link><pubDate>Tue, 01 Jan ${y} 10:00:00 +0000</pubDate></item>`).join('')}</channel></rss>`
+    const { store, poller } = await setup({ 'https://q.org/f': { body: posts([2010, 2011, 2012, 2013, 2014, 2015, 2016]) } })
+    const feed = await store.addFeed({ url: 'https://q.org/f', title: 'Q' }, 'test')
+    expect(await poller.pollFeed(feed)).toEqual({ status: 'ok', fresh: 5 })
+    const { items } = await store.itemList({ view: 'all' })
+    expect(items.map(i => i.title)).toEqual(['In 2016', 'In 2015', 'In 2014', 'In 2013', 'In 2012'])
+    expect(items.every(i => i.read)).toBe(true)
+    expect(feed.nextPoll).toBe(new Date(NOW.getTime() + 24 * 3600000).toISOString())
+    store.items.clear() // pruned after retentionDays
+    expect(await poller.pollFeed(feed)).toEqual({ status: 'ok', fresh: 0 })
+  })
 })

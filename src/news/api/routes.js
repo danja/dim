@@ -20,6 +20,8 @@ const ID = '([a-f0-9]{16})'
 const SLUG = '([a-z0-9][a-z0-9-]*)'
 const flag = v => v === undefined ? undefined : v === true || v === 'true' || v === 'on' || v === '1'
 
+const unreadIn = counts => [...counts.values()].reduce((n, c) => n + c.unread, 0)
+
 function notFound (what) {
   return Object.assign(new Error(`No such ${what}`), { status: 404 })
 }
@@ -58,9 +60,12 @@ export function registerRoutes (router, { store, poller, inbox = null, tasks, fe
     } else {
       ({ items, more } = await store.itemList(query))
     }
-    const unread = [...(await store.counts()).values()].reduce((n, c) => n + c.unread, 0)
+    const counts = await store.counts()
+    const unread = unreadIn(counts)
+    const gone = url.searchParams.get('unsubscribed')
+    const unsubscribed = gone && inbox ? (await inbox.byIds([gone])).find(s => s.status === 'dismissed') : null
     const tags = [...new Set(feedList.flatMap(f => f.tags))].sort()
-    return sendHtml(response, 200, renderRiver({ items, more, forYou: Boolean(related), feeds: new Map(feedList.map(f => [f.iri, f])), feedList, tags, unread, found: inbox ? (await inbox.list()).length : 0, query, polling: url.searchParams.has('polling'), tabs, session, returnPath: `/news/${riverQuery(query)}`, bookmarked: await bookmarkedOf(items) }))
+    return sendHtml(response, 200, renderRiver({ items, more, forYou: Boolean(related), feeds: new Map(feedList.map(f => [f.iri, f])), feedList, tags, unread, counts, unsubscribed, found: inbox ? (await inbox.list()).length : 0, query, polling: url.searchParams.has('polling'), tabs, session, returnPath: `/news/${riverQuery(query)}`, bookmarked: await bookmarkedOf(items) }))
   })
 
   router.get('/news/items.json', async ({ response, url }) => {
@@ -120,6 +125,7 @@ export function registerRoutes (router, { store, poller, inbox = null, tasks, fe
     const existing = await store.feedByUrl(found.url)
     if (existing) return { redirect: feedPath(existing), json: { ok: true, slug: existing.slug, existing: true } }
     const f = await store.addFeed({ url: found.url, title: found.title, siteUrl: found.siteUrl, tags: body.tags, format: found.format }, identity.user)
+    if (inbox) await inbox.remove(await inbox.byUrl(f.url))
     const result = await poller.pollFeed(f)
     return { redirect: feedPath(f), json: { ok: true, slug: f.slug, poll: result, alternatives: found.alternatives } }
   }))
@@ -148,9 +154,12 @@ export function registerRoutes (router, { store, poller, inbox = null, tasks, fe
     return { redirect: feedPath(f), json: { ok: true, ...(await poller.pollFeed(f)) } }
   }))
 
-  router.add(['POST'], new RegExp(`^/news/feed/${SLUG}/delete$`), writeRoute(async ({ match, identity }) => {
-    const deleted = await store.deleteFeed(await feed(match[1]), identity.user)
-    return { redirect: ADMIN_PATH, json: { ok: true, deleted } }
+  router.add(['POST'], new RegExp(`^/news/feed/${SLUG}/delete$`), writeRoute(async ({ match, body, identity }) => {
+    const f = await feed(match[1])
+    const deleted = await store.deleteFeed(f, identity.user)
+    const id = inbox ? await inbox.noteUnsubscribed(f) : null
+    const back = body.from === 'river' ? `/news/${id ? `?unsubscribed=${id}` : ''}` : ADMIN_PATH
+    return { redirect: back, json: { ok: true, deleted, title: f.title, url: f.url, unread: unreadIn(await store.counts()) } }
   }))
 
   router.add(['POST'], new RegExp(`^/news/feed/${SLUG}/(park|unpark)$`), writeRoute(async ({ match }) => {

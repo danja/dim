@@ -67,6 +67,11 @@ export class FeedInbox {
     return [...(await this.#load()).values()].filter(s => wanted.has(s.id))
   }
 
+  async byUrl (url) {
+    const s = (await this.#load()).get(url)
+    return s ? [s] : []
+  }
+
   /** Sites that already have a suggestion (any status) or a subscription. */
   async knownHosts () {
     const hosts = new Set([...(await this.#load()).values()].flatMap(s => [hostOf(s.url), hostOf(s.foundOn)]))
@@ -95,23 +100,29 @@ export class FeedInbox {
         }
         continue
       }
-      const id = suggestionId(feed.url)
-      const s = { id, iri: `${dim}feed-suggestion/${id}`, url: feed.url, title: feed.title, foundOn: pageUrl, created: this.now().toISOString(), status: 'new', checked: null, latest: null, error: null, sources: source ? [source] : [] }
-      const subject = iri(s.iri)
-      const triples = [
-        `${subject} ${iri(rdf + 'type')} ${iri(dim + 'FeedSuggestion')} .`,
-        `${subject} ${iri(dim + 'suggestedFeed')} ${iri(s.url)} .`,
-        `${subject} ${iri(dim + 'foundOn')} ${iri(pageUrl)} .`,
-        `${subject} ${iri(dcterms + 'created')} ${typedLiteral(new Date(s.created))} .`,
-        `${subject} ${iri(STATUS)} ${literal('new')} .`,
-        ...(s.title ? [`${subject} ${iri(dcterms + 'title')} ${literal(s.title.slice(0, 300))} .`] : []),
-        ...s.sources.map(b => `${subject} ${iri(dcterms + 'source')} ${iri(b)} .`)
-      ]
-      await this.client.update(insertDataQuery(graph, triples))
-      map.set(s.url, s)
-      added.push(s)
+      added.push(await this.#add({ url: feed.url, title: feed.title, foundOn: pageUrl, source }))
     }
     return { found: feeds.length, added }
+  }
+
+  async #add ({ url, title, foundOn, source = null }) {
+    const graph = await this.news.graph()
+    const id = suggestionId(url)
+    const s = { id, iri: `${dim}feed-suggestion/${id}`, url, title, foundOn, created: this.now().toISOString(), status: 'new', checked: null, latest: null, error: null, sources: source ? [source] : [] }
+    const subject = iri(s.iri)
+    const triples = [
+      `${subject} ${iri(rdf + 'type')} ${iri(dim + 'FeedSuggestion')} .`,
+      `${subject} ${iri(dim + 'suggestedFeed')} ${iri(s.url)} .`,
+      ...(foundOn ? [`${subject} ${iri(dim + 'foundOn')} ${iri(foundOn)} .`] : []),
+      `${subject} ${iri(dcterms + 'created')} ${typedLiteral(new Date(s.created))} .`,
+      `${subject} ${iri(STATUS)} ${literal('new')} .`,
+      ...(s.title ? [`${subject} ${iri(dcterms + 'title')} ${literal(s.title.slice(0, 300))} .`] : []),
+      ...s.sources.map(b => `${subject} ${iri(dcterms + 'source')} ${iri(b)} .`)
+    ]
+    await this.client.update(insertDataQuery(graph, triples))
+    const map = await this.#load()
+    map.set(s.url, s)
+    return s
   }
 
   /** What a check of the feed found: { latest: ISO date | null, error: string | null }. */
@@ -133,6 +144,14 @@ export class FeedInbox {
       await replaceDirect(this.client, graph, s.iri, [STATUS], [`${iri(s.iri)} ${iri(STATUS)} ${literal('dismissed')} .`])
       s.status = 'dismissed'
     }
+  }
+
+  /** Unsubscribed from: remembered as dismissed, so a bookmark's page doesn't suggest it again. → its id */
+  async noteUnsubscribed (feed) {
+    const [known] = await this.byUrl(feed.url)
+    const s = known ?? await this.#add({ url: feed.url, title: feed.title, foundOn: feed.siteUrl })
+    await this.dismiss([s])
+    return s.id
   }
 
   /** Gone from the inbox (subscribed to). */

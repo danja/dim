@@ -4,7 +4,7 @@ import QueryService from '../common/store/QueryService.js'
 import { NAMESPACES } from '../common/rdf/NamespaceManager.js'
 import { P, FEED_PREDICATES, POLL_PREDICATES, feedTriples, pollTriples, itemTriples, feedSlug, feedIri, itemId, itemIri } from './rdf.js'
 import { loadNews } from './load.js'
-import { listItems, countItems } from './itemViews.js'
+import { listItems, countItems, itemDate } from './itemViews.js'
 import { absoluteUrl } from './formats/feed.js'
 
 /**
@@ -138,8 +138,18 @@ export class NewsStore {
     return feed
   }
 
-  /** After a poll: status fields (and the feed's own title/site when first learnt). */
+  /** The date of a feed's newest item, or null. */
+  async newestDate (feed) {
+    await this.#load()
+    let newest = null
+    for (const i of this.items.values()) if (i.feed === feed.iri && (!newest || itemDate(i) > newest)) newest = itemDate(i)
+    return newest
+  }
+
+  /** After a poll: status fields. Nothing for a feed unsubscribed from meanwhile. */
   async recordPoll (feed, fields) {
+    await this.#load()
+    if (!this.feeds.has(feed.slug)) return
     Object.assign(feed, fields)
     await replaceDirect(this.client, await this.graph(), feed.iri, POLL_PREDICATES, pollTriples(feed))
   }
@@ -152,11 +162,16 @@ export class NewsStore {
 
   async deleteFeed (feed, actor) {
     await this.#load()
+    this.feeds.delete(feed.slug) // first, so a poll under way stops writing
     const items = [...this.items.values()].filter(i => i.feed === feed.iri)
-    await this.#deleteItems(items)
-    await this.repository.deleteResources({ graph: await this.graph(), subjects: [feed.iri], actor, summary: `unsubscribed from ${feed.title}` })
+    try {
+      await this.#deleteItems(items)
+      await this.repository.deleteResources({ graph: await this.graph(), subjects: [feed.iri], actor, summary: `unsubscribed from ${feed.title}` })
+    } catch (error) {
+      this.feeds.set(feed.slug, feed)
+      throw error
+    }
     if (this.links) await this.links.forget([feed.iri])
-    this.feeds.delete(feed.slug)
     return items.length
   }
 

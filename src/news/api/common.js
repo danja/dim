@@ -9,7 +9,7 @@ export const itemPath = item => `/news/item/${item.id}`
 export const feedPath = feed => `/news/feed/${feed.slug}`
 
 export function newsPage ({ title, body, tabs, session }) {
-  const scripts = session?.user ? `\n<script type="module" src="/static/js/news.js"></script>\n${LINK_PICKER_SCRIPT}` : ''
+  const scripts = session?.user ? `\n<script type="module" src="/static/js/news.js"></script>\n<script type="module" src="/static/js/unsubscribe.js"></script>\n${LINK_PICKER_SCRIPT}` : ''
   return renderPage({ title, tabs, active: 'news', session, body, head: `<link rel="stylesheet" href="/static/css/news.css">${scripts}` })
 }
 
@@ -35,15 +35,24 @@ export function statusBadge (feed) {
   return `<span class="status ${cls}">${esc(STATUS_LABELS[feed.status] ?? feed.status)}</span>`
 }
 
-/** Read / star toggles for one item (forms; news.js makes them in-place). */
-export function flagForms (item, { session, returnPath }) {
+/** Unsubscribe from an item's feed, straight from the river (unsubscribe.js: in place, with an Undo). */
+function unsubscribeForm (feed, { session, starred }) {
+  const confirm = starred ? ` data-confirm="Unsubscribe from ${esc(feed.title)} and delete its items, ${starred} of them starred?"` : ''
+  return `<form class="unsubscribe" method="post" action="${feedPath(feed)}/delete"${confirm}>${formFields(session, '')}<input type="hidden" name="from" value="river"><button type="submit" aria-label="Unsubscribe from ${esc(feed.title)}">Unsubscribe</button></form>`
+}
+
+/**
+ * Read / star toggles for one item (forms; news.js makes them in-place).
+ * unsubscribe: { feed, starred } adds that button, for the owner.
+ */
+export function flagForms (item, { session, returnPath, unsubscribe = null }) {
   if (!session?.user) return ''
   const toggle = (key, on, labelOn, labelOff, text) => `<form class="flag" method="post" action="/news/items/flags">${formFields(session, returnPath)}<input type="hidden" name="ids" value="${esc(item.id)}"><input type="hidden" name="${key}" value="${on ? 'false' : 'true'}"><button type="submit" data-flag="${key}" aria-pressed="${on}" aria-label="${esc(on ? labelOn : labelOff)}">${text}</button></form>`
-  return `<div class="item-actions">${toggle('read', item.read, 'Mark unread', 'Mark read', item.read ? 'unread' : 'read')}${toggle('starred', item.starred, 'Unstar', 'Star', item.starred ? '★' : '☆')}</div>`
+  return `<div class="item-actions">${toggle('read', item.read, 'Mark unread', 'Mark read', item.read ? 'unread' : 'read')}${toggle('starred', item.starred, 'Unstar', 'Star', item.starred ? '★' : '☆')}${unsubscribe?.feed && session.role === 'owner' ? unsubscribeForm(unsubscribe.feed, { session, starred: unsubscribe.starred }) : ''}</div>`
 }
 
 /** bookmarked: Map item id → { href } for items whose link is already a bookmark. */
-export function itemRow (item, { feeds, session, returnPath, bookmarked = null }) {
+export function itemRow (item, { feeds, session, returnPath, bookmarked = null, counts = null }) {
   const feed = feeds.get(item.feed)
   const title = esc(item.title)
   const heading = item.link
@@ -52,10 +61,10 @@ export function itemRow (item, { feeds, session, returnPath, bookmarked = null }
   const saved = bookmarked?.get(item.id)
   const meta = [feed ? `<a href="${feedPath(feed)}">${esc(feed.title)}</a>` : '', when(item.published ?? item.firstSeen), item.author ? esc(item.author) : '', saved ? `<a class="bookmarked" href="${esc(saved.href)}">bookmarked</a>` : '', `<a href="${itemPath(item)}">details</a>`].filter(Boolean).join(' · ')
   const snippet = item.snippet ? `<p class="snippet">${esc(item.snippet.replace(/\s+/g, ' ').slice(0, 280))}${item.snippet.length > 280 ? '…' : ''}</p>` : ''
-  return `<li class="news-item${item.read ? ' read' : ''}${item.starred ? ' starred' : ''}" data-id="${esc(item.id)}">
+  return `<li class="news-item${item.read ? ' read' : ''}${item.starred ? ' starred' : ''}" data-id="${esc(item.id)}"${feed ? ` data-feed="${esc(feed.slug)}"` : ''}>
 <h2>${heading}</h2>
 <p class="meta">${meta}</p>
 ${snippet}
-${flagForms(item, { session, returnPath })}
+${flagForms(item, { session, returnPath, unsubscribe: counts && { feed, starred: counts.get(item.feed)?.starred ?? 0 } })}
 </li>`
 }
