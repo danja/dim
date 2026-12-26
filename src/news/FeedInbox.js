@@ -14,13 +14,15 @@ import { deleteSubjects, replaceDirect } from './writes.js'
  *
  *   dim:feed-suggestion/<hash16>  a dim:FeedSuggestion ; dim:suggestedFeed <url> ;
  *     dcterms:title ; dim:foundOn <page> ; dcterms:source <bookmark>… ;
- *     dcterms:created ; dim:suggestionStatus "new" | "dismissed"
+ *     dcterms:created ; dim:suggestionStatus "new" | "dismissed" ;
+ *     dim:feedChecked ; dim:latestPost ; dim:lastError   (bin/feed-check.js)
  *
  * Machine-found, so written directly (like poll status), not change-logged.
  */
 
 const { dim, rdf, dcterms } = NAMESPACES
 const STATUS = dim + 'suggestionStatus'
+const CHECK = { checked: dim + 'feedChecked', latest: dim + 'latestPost', error: dim + 'lastError' }
 export const suggestionId = url => createHash('sha256').update(url, 'utf8').digest('hex').slice(0, 16)
 
 export class FeedInbox {
@@ -42,6 +44,9 @@ export class FeedInbox {
       foundOn: r.foundOn ?? null,
       created: r.created ?? null,
       status: r.status,
+      checked: r.checked ?? null,
+      latest: r.latest ?? null,
+      error: r.error ?? null,
       sources: (r.sources ?? '').split(' ').filter(Boolean)
     }]))
     return this.suggestions
@@ -60,6 +65,11 @@ export class FeedInbox {
   async byIds (ids) {
     const wanted = new Set(ids)
     return [...(await this.#load()).values()].filter(s => wanted.has(s.id))
+  }
+
+  async byUrl (url) {
+    const s = (await this.#load()).get(url)
+    return s ? [s] : []
   }
 
   /** Sites that already have a suggestion (any status) or a subscription. */
@@ -90,23 +100,41 @@ export class FeedInbox {
         }
         continue
       }
-      const id = suggestionId(feed.url)
-      const s = { id, iri: `${dim}feed-suggestion/${id}`, url: feed.url, title: feed.title, foundOn: pageUrl, created: this.now().toISOString(), status: 'new', sources: source ? [source] : [] }
-      const subject = iri(s.iri)
-      const triples = [
-        `${subject} ${iri(rdf + 'type')} ${iri(dim + 'FeedSuggestion')} .`,
-        `${subject} ${iri(dim + 'suggestedFeed')} ${iri(s.url)} .`,
-        `${subject} ${iri(dim + 'foundOn')} ${iri(pageUrl)} .`,
-        `${subject} ${iri(dcterms + 'created')} ${typedLiteral(new Date(s.created))} .`,
-        `${subject} ${iri(STATUS)} ${literal('new')} .`,
-        ...(s.title ? [`${subject} ${iri(dcterms + 'title')} ${literal(s.title.slice(0, 300))} .`] : []),
-        ...s.sources.map(b => `${subject} ${iri(dcterms + 'source')} ${iri(b)} .`)
-      ]
-      await this.client.update(insertDataQuery(graph, triples))
-      map.set(s.url, s)
-      added.push(s)
+      added.push(await this.#add({ url: feed.url, title: feed.title, foundOn: pageUrl, source }))
     }
     return { found: feeds.length, added }
+  }
+
+  async #add ({ url, title, foundOn, source = null }) {
+    const graph = await this.news.graph()
+    const id = suggestionId(url)
+    const s = { id, iri: `${dim}feed-suggestion/${id}`, url, title, foundOn, created: this.now().toISOString(), status: 'new', checked: null, latest: null, error: null, sources: source ? [source] : [] }
+    const subject = iri(s.iri)
+    const triples = [
+      `${subject} ${iri(rdf + 'type')} ${iri(dim + 'FeedSuggestion')} .`,
+      `${subject} ${iri(dim + 'suggestedFeed')} ${iri(s.url)} .`,
+      ...(foundOn ? [`${subject} ${iri(dim + 'foundOn')} ${iri(foundOn)} .`] : []),
+      `${subject} ${iri(dcterms + 'created')} ${typedLiteral(new Date(s.created))} .`,
+      `${subject} ${iri(STATUS)} ${literal('new')} .`,
+      ...(s.title ? [`${subject} ${iri(dcterms + 'title')} ${literal(s.title.slice(0, 300))} .`] : []),
+      ...s.sources.map(b => `${subject} ${iri(dcterms + 'source')} ${iri(b)} .`)
+    ]
+    await this.client.update(insertDataQuery(graph, triples))
+    const map = await this.#load()
+    map.set(s.url, s)
+    return s
+  }
+
+  /** What a check of the feed found: { latest: ISO date | null, error: string | null }. */
+  async recordCheck (s, { latest = null, error = null }) {
+    const at = this.now().toISOString()
+    const subject = iri(s.iri)
+    await replaceDirect(this.client, await this.news.graph(), s.iri, Object.values(CHECK), [
+      `${subject} ${iri(CHECK.checked)} ${typedLiteral(new Date(at))} .`,
+      ...(latest ? [`${subject} ${iri(CHECK.latest)} ${typedLiteral(new Date(latest))} .`] : []),
+      ...(error ? [`${subject} ${iri(CHECK.error)} ${literal(error.slice(0, 300))} .`] : [])
+    ])
+    Object.assign(s, { checked: at, latest, error })
   }
 
   /** Not interested: kept (so it isn't suggested again), hidden. */
@@ -116,6 +144,14 @@ export class FeedInbox {
       await replaceDirect(this.client, graph, s.iri, [STATUS], [`${iri(s.iri)} ${iri(STATUS)} ${literal('dismissed')} .`])
       s.status = 'dismissed'
     }
+  }
+
+  /** Unsubscribed from: remembered as dismissed, so a bookmark's page doesn't suggest it again. → its id */
+  async noteUnsubscribed (feed) {
+    const [known] = await this.byUrl(feed.url)
+    const s = known ?? await this.#add({ url: feed.url, title: feed.title, foundOn: feed.siteUrl })
+    await this.dismiss([s])
+    return s.id
   }
 
   /** Gone from the inbox (subscribed to). */

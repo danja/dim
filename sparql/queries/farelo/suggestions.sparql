@@ -1,0 +1,9 @@
+# Suggested links between tasks and projects, one row each.
+SELECT ?suggestion ?kind ?from ?to ?reason ?confidence ?by
+WHERE {
+  GRAPH ${graph} {
+    ?suggestion a dim:Suggestion ; dim:suggestedKind ?kind ; dim:suggestedFrom ?from ; dim:suggestedTo ?to ;
+                dim:confidence ?confidence ; dim:inferredBy ?by .
+    OPTIONAL { ?suggestion dim:reason ?reason }
+  }
+}

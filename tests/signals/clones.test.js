@@ -26,6 +26,9 @@ describe('reading git status', () => {
 
   it('takes open TODO items and unticked INBOX items', () => {
     expect(todoItems('# TODO\n- [ ] one\n- [x] done\n  * [ ] nested\nplain\n')).toEqual(['one', 'nested'])
+    expect(todoItems('- [ ] a long\n      item, wrapped\n  - a sub-point\n    of its own\n- [ ] next\n\nprose\n  indented\n')).toEqual(['a long item, wrapped', 'next'])
+    expect(todoItems('## Definition of done\n- [ ] tests pass\n## Work\n- [ ] real\n')).toEqual(['real'])
+    expect(todoItems(`- [ ] ${'x'.repeat(400)}`)[0]).toHaveLength(300)
     expect(inboxItems('* idea\n- [x] filed\n- [ ] maybe\ntext\n')).toEqual(['idea', 'maybe'])
   })
 

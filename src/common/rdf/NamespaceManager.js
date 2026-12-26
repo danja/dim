@@ -12,6 +12,7 @@ export const NAMESPACES = Object.freeze({
   xsd: 'http://www.w3.org/2001/XMLSchema#',
 
   dim: 'http://purl.org/stuff/dim/',
+  prj: 'http://purl.org/stuff/project/',
   schema: 'https://schema.org/',
   doap: 'http://usefulinc.com/ns/doap#',
   foaf: 'http://xmlns.com/foaf/0.1/',

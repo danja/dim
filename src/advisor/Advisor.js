@@ -33,16 +33,26 @@ export class Advisor {
     Object.assign(this, { tasks, advice, links, now })
     this.registry = null
     this.relatedIndex = null // RelatedIndex, when there is one (set by src/app.js)
+    this.projects = null // ProjectStore: tasks of inactive projects are left out (set by src/app.js)
+    this.goals = null // GoalStore: what each task helps (set by src/app.js)
+    this.suggestions = null // SuggestionStore: links to look at (set by src/app.js)
     this.intent = null // IntentStore: what was saved for the task's project (set by src/app.js)
   }
 
-  /** → { ranked, closeCall, weights, contexts, total } */
+  /** → { ranked, closeCall, weights, contexts, total, emptyGoals: goals with nothing under them, goalsHref } */
   async suggest ({ minutes = null, context = null, limit = 5 } = {}) {
     const all = await this.tasks.list()
     const [weights, skips, resources] = await Promise.all([this.advice.weights(), this.advice.skips(), this.advice.resourceCounts()])
-    const ranked = rank(all, { weights, now: this.now(), minutes, context, skips, resources })
+    const exclude = (await this.projects?.inactive()) ?? new Set()
+    const goals = (await this.goals?.forTasks(all, { inactive: exclude })) ?? null
+    const ranked = rank(all, { weights, now: this.now(), minutes, context, skips, resources, goals, exclude })
     const contexts = [...new Set(all.flatMap(t => (t.tags ?? []).filter(tag => tag.startsWith('@'))))].sort()
-    return { ranked: ranked.slice(0, limit), closeCall: isCloseCall(ranked), weights, contexts, total: ranked.length }
+    return { ranked: ranked.slice(0, limit), closeCall: isCloseCall(ranked), weights, contexts, total: ranked.length, emptyGoals: goals?.empty ?? [], goalsHref: goals ? await this.goals.href() : null, suggestedLinks: await this.#suggestedLinks() }
+  }
+
+  /** How many suggested links wait for a decision; a store hiccup there must not cost the ranking. */
+  async #suggestedLinks () {
+    return this.suggestions ? this.suggestions.pending().then(list => list.length, () => 0) : 0
   }
 
   /** Links from/to the task, then other facets' matches for its title. */

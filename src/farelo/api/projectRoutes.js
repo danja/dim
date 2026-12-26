@@ -1,7 +1,8 @@
-import { send, sendHtml } from '../../common/http/respond.js'
-import { negotiate } from '../../common/http/negotiate.js'
+import { redirect, send, sendHtml, sendText } from '../../common/http/respond.js'
+import { negotiate, prefersMarkdown } from '../../common/http/negotiate.js'
 import { writeRoute } from '../../common/http/write.js'
 import { projectOverview } from '../projects/overview.js'
+import { noProject, projectsMarkdown, projectsOf } from '../projects/byRepository.js'
 import { renderProjects, renderReview } from './projectsPage.js'
 import { taskPath } from './common.js'
 
@@ -21,11 +22,18 @@ export function registerProjectRoutes (router, { store, projects, clones = null,
   const gather = async () => {
     const [list, tasks, scan] = await Promise.all([projects.list(), store.list(), clones ? clones.list().catch(() => []) : []])
     const scanned = scan.map(c => c.scannedAt).sort().at(-1) ?? null
-    return { overview: projectOverview({ projects: list, tasks, clones: scan, now: now() }), scanned }
+    return { overview: projectOverview({ projects: list, tasks, clones: scan, now: now() }), tasks, scanned }
   }
 
-  router.get(/^\/farelo\/projects(\.json)?\/?$/, async ({ request, response, match, session }) => {
-    const { overview, scanned } = await gather()
+  router.get(/^\/farelo\/projects(\.json)?\/?$/, async ({ request, response, url, match, session }) => {
+    const { overview, tasks, scanned } = await gather()
+    if (url.searchParams.has('repository')) {
+      const entries = overview.groups.flatMap(([, list]) => list)
+      const found = projectsOf(url.searchParams.get('repository'), { entries, tasks })
+      if (!found.projects.length) return send(response, 404, noProject(found, entries))
+      if (!match[1] && prefersMarkdown(request.headers.accept)) return sendText(response, 200, projectsMarkdown(found), 'text/markdown; charset=utf-8')
+      return negotiate(match[1], request.headers.accept) === 'html' ? redirect(response, 303, found.projects[0].href) : send(response, 200, found)
+    }
     if (negotiate(match[1], request.headers.accept) !== 'html') {
       const brief = e => ({ id: e.project.id, title: e.project.title, state: e.state, details: e.details, reviewDue: e.review.due, lastActivity: e.lastActivity, clone: e.clone })
       return send(response, 200, { projects: overview.groups.flatMap(([, list]) => list.map(brief)), due: overview.due.map(e => e.project.id), unclaimed: overview.unclaimed, others: overview.others, scanned })

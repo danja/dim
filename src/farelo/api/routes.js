@@ -23,8 +23,14 @@ const MAKERS = ['wiki', 'trestle']
 const list = value => [].concat(value ?? []).map(String).filter(Boolean)
 const notFound = () => Object.assign(new Error('No such task'), { status: 404 })
 
-export function registerRoutes (router, { store, rolls, rng = Math.random, projects = null, clones = null, tabs, services, registry, origin }) {
+export function registerRoutes (router, { store, rolls, rng = Math.random, projects = null, clones = null, goals = null, tabs, services, registry, origin }) {
   const find = async id => (await store.get(id)) ?? Promise.reject(notFound())
+  const helped = async task => (await goals?.helpedBy(task.iri) ?? []).map(h => ({ ...h, href: registry?.href(h.iri) ?? null }))
+  // Tasks of paused, someday and done projects aren't rolled for.
+  const inactive = async () => {
+    const iris = (await projects?.inactive()) ?? new Set()
+    return (await store.list()).filter(t => iris.has(t.iri)).map(t => t.id)
+  }
   const syncMentions = async (task, actor) => {
     if (!services.links) return
     const targets = await resolveMentions(task.note ?? '', { registry, origin })
@@ -60,11 +66,11 @@ export function registerRoutes (router, { store, rolls, rng = Math.random, proje
         hub.entry = projectEntry({ project: task, details: await projects.get(task) }, { tasks: all, clones: scan })
       }
     }
-    return sendHtml(response, 200, renderTaskPage({ task, tasks: all, links, hub, related: await relatedFor({ services, registry }, task.iri, [task.title, task.note].filter(Boolean).join('\n\n')), historyEntries, tabs, session }))
+    return sendHtml(response, 200, renderTaskPage({ task, tasks: all, links, hub, helps: await helped(task), related: await relatedFor({ services, registry }, task.iri, [task.title, task.note].filter(Boolean).join('\n\n')), historyEntries, tabs, session }))
   })
 
   router.get('/farelo/dice', async ({ response, session }) =>
-    sendHtml(response, 200, renderDicePage({ list: diceList(rankForDice(await store.list())), tabs, session })))
+    sendHtml(response, 200, renderDicePage({ list: diceList(rankForDice(await store.list(), { exclude: await inactive() })), tabs, session })))
 
   // ── Writes ───────────────────────────────────────────────────────────
 
@@ -134,7 +140,7 @@ export function registerRoutes (router, { store, rolls, rng = Math.random, proje
     if (body.lastTask && body.lastTarget) {
       state = nextState(state, { task: { id: String(body.lastTask) }, target: Number(body.lastTarget) }, policy)
     }
-    const numbered = diceList(rankForDice(await store.list(), { exclude: state.exclude }))
+    const numbered = diceList(rankForDice(await store.list(), { exclude: [...state.exclude, ...await inactive()] }))
     const picked = pick(numbered, rng, { skipTargets: state.skip })
     if (picked && rolls) {
       await rolls.record({ actor: identity.user, dice: picked.dice, sum: picked.sum, picked: picked.entry.task.iri, rank: picked.entry.rank, policy, listSize: numbered.length })

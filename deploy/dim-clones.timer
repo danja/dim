@@ -1,0 +1,11 @@
+# See dim-clones.service.
+
+[Unit]
+Description=DIM: scan the local clones every few hours
+
+[Timer]
+OnStartupSec=5min
+OnUnitActiveSec=3h
+
+[Install]
+WantedBy=timers.target

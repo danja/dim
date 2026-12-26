@@ -31,6 +31,13 @@ function dependencyList (task, index) {
   return `<h2>Waits on</h2><ul class="deps">${items}</ul>`
 }
 
+/** What it helps, from the Goals outline (src/common/goals). */
+function helpsList (helps) {
+  if (!helps?.length) return ''
+  const items = helps.map(h => `<li>${h.href ? `<a href="${esc(h.href)}">${esc(h.label)}</a>` : esc(h.label)}${h.strength === 'normally' ? '' : ` <span class="meta">${esc(h.strength)}</span>`}</li>`).join('')
+  return `<h2>Helps</h2><ul class="deps">${items}</ul>`
+}
+
 function editForm (task, { tasks, session }) {
   if (!session?.user) return ''
   const others = tasks.filter(t => t.id !== task.id && t.status !== 'done')
@@ -62,7 +69,7 @@ function history (entries) {
   return `<details class="history"><summary>History</summary><ol>${entries.map(e => `<li><time datetime="${esc(e.at)}">${esc(String(e.at).slice(0, 16).replace('T', ' '))}</time> ${esc(e.comment ?? e.action)}</li>`).join('')}</ol></details>`
 }
 
-export function renderTaskPage ({ task, tasks, links, related = null, hub = null, historyEntries, tabs, session }) {
+export function renderTaskPage ({ task, tasks, links, related = null, hub = null, helps = [], historyEntries, tabs, session }) {
   const index = byIri(tasks)
   const waiting = pendingDependencies(task, index).length > 0
   const children = tasks.filter(t => t.project === task.iri)
@@ -73,6 +80,7 @@ ${task.archivedAt ? `<p class="muted">Archived ${esc(String(task.archivedAt).sli
 <p>${stateBadge(task.status)} <span class="meta">${metaLine(task, { index, projects: false })}</span>${waiting ? ' <span class="waits">⏳ waiting</span>' : ''}</p>
 ${statusButtons(task, { session, blocked: waiting })}
 ${task.note ? `<div class="note">${renderMarkdown(task.note)}</div>` : ''}
+${helpsList(helps)}
 ${dependencyList(task, index)}
 ${children.length ? `<h2>In this project</h2><ul class="deps">${children.map(c => `<li>${stateBadge(c.status)} <a href="${taskPath(c)}">${titleHtml(c)}</a></li>`).join('')}</ul>` : ''}
 ${renderProjectHub(hub, { project: task, session })}

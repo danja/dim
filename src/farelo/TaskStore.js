@@ -187,13 +187,15 @@ export class TaskStore {
   /** Other tasks stop waiting on, or belonging to, a task that is going away. */
   async #dropReferences (task, actor, what) {
     for (const other of (await this.all()).values()) {
+      // Both archived: keep the link, so restoring the two brings it back.
+      if (what === 'archived' && other.archivedAt) continue
       if (other.dependsOn.includes(task.iri) || other.project === task.iri) {
         await this.#write({ ...other, dependsOn: other.dependsOn.filter(d => d !== task.iri), project: other.project === task.iri ? null : other.project }, actor, `dropped reference to ${what} ${task.id}`)
       }
     }
   }
 
-  /** Hide a task without losing it. References to it are dropped, as for delete. */
+  /** Hide a task without losing it. Live tasks' references to it are dropped, as for delete. */
   async archive (task, actor) {
     await this.#dropReferences(task, actor, 'archived')
     const at = this.now().toISOString()

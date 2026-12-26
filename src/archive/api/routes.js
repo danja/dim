@@ -1,5 +1,5 @@
 import { send, sendHtml, sendText } from '../../common/http/respond.js'
-import { negotiate } from '../../common/http/negotiate.js'
+import { negotiate, prefersMarkdown } from '../../common/http/negotiate.js'
 import { relatedFor } from '../../common/related/relatedFor.js'
 import { renderIndex, renderCollection, renderPost, yearsOf, postPath } from './pages.js'
 
@@ -7,8 +7,12 @@ import { renderIndex, renderCollection, renderPost, yearsOf, postPath } from './
  * Archive routes, mounted at /archive: read only, public like other reads.
  *   /archive/                       the collections
  *   /archive/<id>/?year=YYYY        one collection, a year at a time
- *   /archive/<id>/<path>            one post (.json, .md)
+ *   /archive/<id>/<path>            one post (.json, .md; Markdown with its title
+ *                                   and date if Accept names Markdown first)
  */
+
+/** A post to read on its own: the body, under the title and date that the body leaves out. */
+const asMarkdown = ({ title, date, body }) => [`# ${title}`, ...(date ? [`Date: ${date}`] : []), body].join('\n\n')
 
 const brief = ({ body, ...p }) => p
 const ID = '([a-z0-9][a-z0-9-]*)'
@@ -53,6 +57,7 @@ export function registerRoutes (router, { collections, tabs, services, registry 
     const post = whole ?? await c.byPath(path)
     if (!post) return send(response, 404, { error: 'No such post', path })
     if (format === '.md') return sendText(response, 200, post.body, 'text/markdown; charset=utf-8')
+    if (format !== '.json' && prefersMarkdown(request.headers.accept)) return sendText(response, 200, asMarkdown(post), 'text/markdown; charset=utf-8')
     if (negotiate(format, request.headers.accept) !== 'html') return send(response, 200, post)
     const related = await relatedFor({ services, registry }, post.iri, `${post.title}\n\n${post.body}`)
     // Links to other posts of the collection open here, not on the site.

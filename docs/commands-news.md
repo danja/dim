@@ -62,6 +62,19 @@ How polling behaves (`NEWS_CONFIG` in `config/preferences.js`):
 - **New subscriptions:** items older than 14 days start as read, so a new
   feed doesn't bury the river.
 
+- **Old posts:** posts older than `retentionDays` aren't stored, except a new
+  feed's newest 5 (`firstPollKeep`), to show what it's like.
+- **Quiet feeds:** no post for 30 days (`quietAfterDays`): asked once a day,
+  not hourly.
+
+## Unsubscribing from the river
+
+Each item in the river has an **Unsubscribe** button (for the owner). The feed
+and its items go at once, with an **Undo** that subscribes again; it asks
+first only when some of the items are starred. A feed you unsubscribe from
+isn't suggested again from your bookmarks. Undo fetches the feed afresh, so
+tags, a changed title and stars on its items are lost.
+
 ## Feeds found on your bookmarks (the inbox)
 
 When a bookmark is saved in DIM (Squirt, **Save as bookmark**) its page is
@@ -89,6 +102,20 @@ you already read or have a suggestion from are skipped, as are PDFs and
 dead links. Pages looked at are remembered in `data/cache/feed-scan.json`,
 so Ctrl-C and run again carries on. The server shows new suggestions within
 a minute. In Docker: `docker compose exec app node bin/feed-scan.js`.
+
+A page can go on offering a feed that died years ago. To see which are alive:
+
+```sh
+node bin/feed-check.js               # read each feed not checked yet, once
+node bin/feed-check.js --limit 50    # in chunks
+node bin/feed-check.js --recheck     # check them all again
+```
+
+It notes when each feed last had a post, or why it couldn't be read, and
+subscribes to and dismisses nothing. **Manage feeds** then lists the ones
+with a post in the last year first (`suggestActiveDays`), newest post at the
+top, with the quiet, undated and failing ones folded away below. To clear a
+group: open it, **Select all**, **Dismiss ticked**.
 
 ## In the browser
 

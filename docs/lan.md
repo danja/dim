@@ -9,7 +9,7 @@ for installing or restarting Basalt.
 
 ```bash
 ssh -N -o ExitOnForwardFailure=yes \
-  -L 127.0.0.1:18081:127.0.0.1:8081 danny@192.168.0.10
+  -L 127.0.0.1:18081:127.0.0.1:8081 danny@office
 ```
 
 If `office` doesn't resolve, substitute its LAN IP address. Leave this

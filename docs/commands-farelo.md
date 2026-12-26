@@ -51,7 +51,7 @@ contexts/tags, project, **waits on** (dependencies), a Markdown note
 ## Getting Things Diced — `/farelo/dice`
 
 The eligible tasks — **To do** or **Doing**, not a project, not waiting on
-anything — in priority order (then due date, then age); the top eleven get
+anything, not in a paused, someday or done project — in priority order (then due date, then age); the top eleven get
 the numbers 7, 6, 8, 5, 9, 4, 10, 3, 11, 2, 12, so priority 1 comes up one
 roll in six. **Roll**, then **Start it** (moves it to Doing). For the next
 roll choose:
@@ -81,6 +81,11 @@ A roll that hits an empty number rolls again. Every roll is recorded
 | `POST /farelo/task/<id>/restore` | bring an archived task back to its column |
 | `POST /farelo/task/<id>/delete` | erase a task for good (no button; API only) |
 | `/farelo/projects` | every project by status, reviews due, clones with no project (`.json`) |
+| `/farelo/projects?repository=<url>` | the project of that repository with its open tasks: Markdown for an agent (`dim_get`), `.json`, or its page in a browser. Matches the project's Repository field in any git or web form. 404 if none has it |
+| `/farelo/suggested` | links between tasks and projects that a model suggested, to accept or reject (`.json`; `docs/goals.md`) |
+| `POST /farelo/suggested` | `suggestion` (IRI), `decision` = `accepted` \| `reversed` \| `rejected` \| `proposed` (undo) |
+| `/farelo/suggested/tasks` | open `TODO.md` items of active projects that aren't tasks yet (`.json`) |
+| `POST /farelo/suggested/tasks` | `suggestion` (IRI), `decision` = `accepted` (makes the task) \| `rejected` \| `proposed` (undo) |
 | `/farelo/projects/review` | the next project due a review (`?skip=<id>,…`) |
 | `POST /farelo/projects` | `title`, and any project details: make a project |
 | `POST /farelo/task/<id>/project` | any of `kind`, `state`, `goal`, `why`, `reviewEvery`, `repository`, `clonePath` (a project only) |
@@ -114,7 +119,7 @@ Linked from the board (**Projects**) and from every project page.
 
 | Field | |
 |---|---|
-| Status | active, paused, someday or done; separate from the task's column on the board. None set counts as active |
+| Status | active, paused, someday or done; separate from the task's column on the board. None set counts as active. Only active projects' tasks are suggested or rolled for |
 | Kind | software (has a repository) or real-world (documented in DIM: describe it on a wiki page linked *part of* it) |
 | Goal | the current goal or milestone, one line |
 | Why | why it matters |
@@ -135,6 +140,9 @@ node bin/clones.js --root ~/github --dry-run   # what it finds; writes nothing, 
 node bin/clones.js --root ~/github             # or CLONES_ROOT=~/github
 ```
 
+`deploy/dim-clones.timer` runs it every three hours (a user unit: see the notes in
+`deploy/dim-clones.service`).
+
 For each: branch, changed files, commits not pushed (none counted without an
 upstream), the last commit, and the open items in its `TODO.md` (`- [ ]`) and
 `INBOX.md` (list items not ticked). git only reads (`--no-optional-locks`);
@@ -148,7 +156,8 @@ section below them; clones with no remote count as yours.
 ## What next? (`/farelo/next`)
 
 The advisor ranks the tasks that are ready (To do or Doing, not projects,
-nothing they wait on unfinished) and says why. It's also linked from the
+nothing they wait on unfinished, not in a paused, someday or done project)
+and says why. It's also linked from the
 board and shown as **Next up** on Squirt.
 
 - **Tell it your situation:** how much time you have (15 min … 2 h) and
@@ -170,6 +179,7 @@ board and shown as **Next up** on Squirt.
 | Waiting long | it has waited up to 60 days | 0.5 |
 | Skipped lately | you said "Not now" (takes away, fading over ~3 days) | 2 |
 | Quiet project | its project has seen no activity for two weeks (full at six) | 1 |
+| Helps your goals | it, or its project, helps something in the Goals outline (`docs/goals.md`) | 3 |
 
 - **Do this now:** moves the task to Doing and opens it. Picking something
   lower in the list teaches the advisor: the weights move a little toward
@@ -181,7 +191,7 @@ board and shown as **Next up** on Squirt.
   words.
 - **Close calls:** when the top two are within 5%, the page offers the dice.
 - **Ask an LLM to talk it through:** sends the top five titles and their
-  reasons to the LLM configured for enrichment (`LLM_PROVIDERS` or
+  reasons (but not which goals they help) to the LLM configured for enrichment (`LLM_PROVIDERS` or
   `LLM_BASE_URL`; see `docs/commands-gnamgnam.md`). It is a second opinion
   only; the order stays DIM's.
 

@@ -13,6 +13,7 @@ import { shouldPark } from './parking.js'
 
 const ACCEPT = 'application/rss+xml, application/atom+xml, application/feed+json, application/rdf+xml;q=0.9, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5'
 const REFUSED = new Set([401, 403, 404, 451, 999])
+const REMOVED = Object.freeze({ status: 'removed', fresh: 0 })
 const minutes = n => n * 60000
 
 export class Poller {
@@ -21,9 +22,10 @@ export class Poller {
     this.running = null
   }
 
-  /** When to poll again: the interval, doubled per failure, or Retry-After. */
-  nextPoll (failures, retryAfter = null) {
-    const wait = Math.min(minutes(this.config.pollIntervalMinutes) * 2 ** Math.min(failures, 6), minutes(this.config.maxBackoffMinutes))
+  /** When to poll again: the interval (longer for a quiet feed), doubled per failure, or Retry-After. */
+  nextPoll (failures, retryAfter = null, { quiet = false } = {}) {
+    const backoff = Math.min(minutes(this.config.pollIntervalMinutes) * 2 ** Math.min(failures, 6), minutes(this.config.maxBackoffMinutes))
+    const wait = quiet ? Math.max(backoff, minutes(this.config.quietPollMinutes)) : backoff
     const seconds = Number(retryAfter)
     const asked = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 0
     return new Date(this.now().getTime() + Math.max(wait, asked)).toISOString()
@@ -31,6 +33,16 @@ export class Poller {
 
   isDue (feed) {
     return !feed.parked && feed.status !== 'gone' && (!feed.nextPoll || feed.nextPoll <= this.now().toISOString())
+  }
+
+  /** After a good poll: a feed with nothing new for a while is asked less often. */
+  async #nextGoodPoll (feed) {
+    const newest = await this.store.newestDate(feed)
+    return this.nextPoll(0, null, { quiet: !newest || newest < this.#daysAgo(this.config.quietAfterDays) })
+  }
+
+  #daysAgo (days) {
+    return new Date(this.now().getTime() - days * 86400000).toISOString()
   }
 
   /**
@@ -56,9 +68,14 @@ export class Poller {
     } catch (error) {
       return fail('error', `request failed: ${error.cause?.code ?? error.message}`)
     }
+    // Unsubscribed while we waited: storing anything now would half bring it back.
+    if (!(await this.store.feed(feed.slug))) {
+      await response.body?.cancel?.().catch(() => {})
+      return REMOVED
+    }
     const code = statusCode(response.status)
     if (code === 304) {
-      await this.store.recordPoll(feed, { status: 'not-modified', lastError: null, httpStatus: 304, lastPolled: at, failures: 0, parked: false, nextPoll: this.nextPoll(0) })
+      await this.store.recordPoll(feed, { status: 'not-modified', lastError: null, httpStatus: 304, lastPolled: at, failures: 0, parked: false, nextPoll: await this.#nextGoodPoll(feed) })
       return { status: 'not-modified', fresh: 0 }
     }
     if (code === 410) return fail('gone', 'HTTP 410: the feed has been removed', 410)
@@ -77,12 +94,16 @@ export class Poller {
       .slice().sort((a, b) => (b.published ?? '').localeCompare(a.published ?? ''))
       .slice(0, this.config.maxItemsPerPoll)
     const first = !feed.lastPolled
+    // Posts past the retention age would only be pruned, then come back as
+    // new and unread on the next poll.
+    const keepFrom = this.#daysAgo(this.config.retentionDays)
+    const wanted = newest.filter((i, n) => !i.published || i.published >= keepFrom || (first && n < this.config.firstPollKeep))
     let fresh
     try {
-      fresh = await this.store.addItems(feed, newest)
+      fresh = await this.store.addItems(feed, wanted)
       if (first && fresh.length) {
         // Subscribing shouldn't bury you: older items start as read.
-        const cutoff = new Date(this.now().getTime() - this.config.firstPollUnreadDays * 86400000).toISOString()
+        const cutoff = this.#daysAgo(this.config.firstPollUnreadDays)
         await this.store.setFlags(fresh.filter(i => (i.published ?? i.firstSeen) < cutoff), { read: true })
       }
     } catch (error) {
@@ -103,7 +124,7 @@ export class Poller {
       lastPolled: at,
       failures: 0,
       parked: false,
-      nextPoll: this.nextPoll(0)
+      nextPoll: await this.#nextGoodPoll(feed)
     })
     return { status: 'ok', fresh: fresh.length }
   }
@@ -131,10 +152,11 @@ export class Poller {
       byHost.get(host).push(feed)
     }
     const queue = [...byHost.values()]
-    const totals = { polled: 0, fresh: 0, ok: 0, 'not-modified': 0, error: 0, refused: 0, gone: 0, parked: 0 }
+    const totals = { polled: 0, fresh: 0, ok: 0, 'not-modified': 0, error: 0, refused: 0, gone: 0, removed: 0, parked: 0 }
     const worker = async () => {
       for (let group = queue.shift(); group; group = queue.shift()) {
         for (const [i, feed] of group.entries()) {
+          if (!(await this.store.feed(feed.slug))) continue // unsubscribed since the run began
           if (i > 0) await this.sleep(this.config.perHostIntervalMs)
           let result
           try {

@@ -24,10 +24,10 @@ Not added: three "make it easy to remove tasks" tasks, now done by the Archive b
 - [x] Intent: pass 3 (784 post reasons), the advisor's "To hand", dates on post reasons
 - [ ] Intent next: "serves" edges in a private graph view; prov: runs; a "Why written"
       section on Archive post pages
-- [ ] `ingest.js --embed-only` uses too much memory: to find the bookmarks without a vector it
-      loads every document's full text and builds the word index (SearchService.loadDocuments).
-      It was OOM-killed at 930 MB with the server in the same 1.5 GB container (2026-12-12);
-      a query for IRIs and the text composeText needs would do
+- [x] `ingest.js --embed-only` used too much memory (OOM-killed at 930 MB, 2026-12-12). The cause
+      was not the bookmarks' text (about 130 MB) but faiss-node: `toBuffer()` and `fromBuffer()`
+      leak a copy of the index on every save and load, in the server too. Now `write()` and
+      `read()`: a full run peaks at 339 MB, not 1,954 (2026-12-23)
 - [ ] Judge `bin/ask.js` on 10–20 real questions; tune `RAG_CONFIG`
 - [x] Hashtag edges in expansion (shared `#tags` through the links graph)
 - [x] Similarity edges and community summaries, as options (`docs/rag.md`)
@@ -117,3 +117,14 @@ http://localhost:4110/mcp` with the write token: docs/mcp.md).
       health on a page), it reaching DIM (tools or agents there using `/mcp`), or both. Likely
       route either way: put it on the tailnet, so nothing new is public. If it should host the
       public end of the claude.ai connector, that and the item above are one job
+
+## Goals and dependencies (docs/goals.md)
+
+- [x] The Goals outline as a `prj:helps` graph, and utility in "What next?" (2026-12-23)
+- [x] Rescan the clones (2026-12-23), with a timer to install (HUMANS.md); the jigdaw project's
+      repository is now danja/jiggy
+- [x] Go through the "someday" projects imported from the outline with Danny, and archive the
+      ones that were only headings (show the list first)
+- [x] Suggested `dependsOn` and `helps` links from task titles, notes and READMEs, to accept or
+      reject at /farelo/suggested (`bin/suggest-links.js`, 2026-12-23)
+- [x] Suggest tasks from the clones' TODO files, at /farelo/suggested/tasks (2026-12-23)

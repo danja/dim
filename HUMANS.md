@@ -206,3 +206,38 @@ forwards 4110. Left for you:
    twice: change both, or delete one).
 2. `sudo docker compose up -d --build app` so the live DIM knows the account.
 
+
+## Rebuild for the MCP changes (2026-12-22)
+
+One rebuild covers the new task and note tools, the shorter descriptions and the
+per-account instructions:
+
+```sh
+docker compose up -d --build app
+```
+
+Agents that are already connected see the new tools after they reconnect.
+
+To let peasant use them, change `peasant:reader` to `peasant:editor` in
+`DIM_ACCOUNTS`, in `.env`, before the rebuild, and add the tools to the `tools`
+list in `~/.config/peasant/mcp.json`.
+
+## Rebuild for goals in "What next?" (2026-12-23)
+
+```sh
+docker compose up -d --build app
+```
+
+Then `/farelo/next` ranks by the Goals outline (`docs/goals.md`).
+
+## Scan the clones on a timer (2026-12-23)
+
+So the projects pages keep up with `~/github`. A user unit, no root:
+
+```sh
+mkdir -p ~/.config/systemd/user
+cp deploy/dim-clones.service deploy/dim-clones.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now dim-clones.timer
+systemctl --user start dim-clones && journalctl --user -u dim-clones -n 5
+```

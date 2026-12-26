@@ -8,6 +8,9 @@ import Auth from '../../src/common/http/auth.js'
 import { createNewsFacet } from '../../src/news/index.js'
 import Poller from '../../src/news/Poller.js'
 import { NEWS_CONFIG } from '../../config/preferences.js'
+import { checkSuggestions } from '../../src/news/checkSuggestions.js'
+import { inboxSection } from '../../src/news/api/inboxSection.js'
+import ShapeValidator from '../../src/common/store/ShapeValidator.js'
 import { memoryNews, fakeFetch, NEWS_NOW } from './memoryNews.js'
 
 const B = 'http://purl.org/stuff/dim/bookmark/'
@@ -24,6 +27,16 @@ describe('feeds on a page', () => {
     expect(feedsOnPage(page(alt('/me/repo/commits/main.atom', 'Recent Commits')), 'https://github.com/me/repo')).toEqual([])
     expect(feedsOnPage('<a href="/rss.xml">RSS</a>', 'https://plain.example/')).toEqual([{ url: 'https://plain.example/rss.xml', title: null }])
     expect(feedsOnPage(page(''), 'https://none.example/')).toEqual([])
+  })
+
+  it('sees through what WordPress puts on every post', () => {
+    const json = 'application/json'
+    const html = page(alt('/feed/', 'Synth &raquo; Feed') + alt('/feed/atom/', 'Atom', 'application/atom+xml') + alt('/2026/vco/feed/', 'VCO Kommentar-Feed') +
+      alt('/wp-json/oembed/1.0/embed?url=x', 'oEmbed (JSON)', json) + alt('/wp-json/wp/v2/posts/9', 'JSON', json) + alt('/index.php?rest_route=/wp/v2/posts/9', 'JSON', json) +
+      alt('https://public-api.wordpress.com/oembed/?format=json', null, json))
+    expect(feedsOnPage(html, 'https://synth.example/2026/vco/')).toEqual([{ url: 'https://synth.example/feed/', title: 'Synth » Feed' }])
+    expect(feedsOnPage(page(alt('/blog/feed/', 'Blog')), 'https://synth.example/blog')).toHaveLength(1)
+    expect(feedsOnPage(page(alt('/feed.json', 'JSON Feed', json)), 'https://synth.example/')).toHaveLength(1)
   })
 })
 
@@ -124,6 +137,53 @@ describe('scanning bookmarks for feeds', () => {
   })
 })
 
+describe('checking suggested feeds', () => {
+  const rss = (...dates) => `<rss version="2.0"><channel><title>T</title>${dates.map((d, i) => `<item><title>Post ${i}</title><link>https://x.example/${i}</link>${d ? `<pubDate>${new Date(d).toUTCString()}</pubDate>` : ''}</item>`).join('')}</channel></rss>`
+
+  it('notes the newest post or the error, sorts feeds into lists, and does each once', async () => {
+    const { inbox, updates } = await inboxOver()
+    for (const host of ['live', 'old', 'bare', 'html', 'gone', 'lost']) await inbox.addFromPage({ html: page(alt('/feed', `The ${host} one`)), pageUrl: `https://${host}.example/` })
+    const { impl, calls } = fakeFetch({
+      'https://live.example/feed': { body: rss('2020-01-01', '2026-09-01', '2031-01-01') }, // a date in the future is not a post
+      'https://old.example/feed': { body: rss('2019-05-01') },
+      'https://bare.example/feed': { body: rss(null) },
+      'https://html.example/feed': { body: '<html><body>Parked domain</body></html>' },
+      'https://gone.example/feed': { status: 404 }
+    })
+    const options = { inbox, fetchImpl: impl, sleep: async () => {}, now: () => NEWS_NOW }
+    expect(await checkSuggestions(options)).toEqual({ checked: 6, active: 1, quiet: 1, undated: 1, failed: 3 })
+    const byHost = Object.fromEntries((await inbox.list()).map(s => [new URL(s.url).hostname.split('.')[0], s]))
+    expect(byHost.live).toMatchObject({ latest: '2026-09-01T00:00:00.000Z', error: null, status: 'new' })
+    expect(byHost.gone.error).toBe('HTTP 404')
+    expect(byHost.lost.error).toBe('ENOTFOUND')
+    expect(updates.some(u => u.includes('latestPost') && u.includes('2026-09-01'))).toBe(true)
+    calls.length = 0
+    expect(await checkSuggestions(options)).toMatchObject({ checked: 0 })
+    expect(calls).toEqual([])
+
+    await inbox.addFromPage({ html: page(alt('/feed', 'New one')), pageUrl: 'https://new.example/' })
+    const html = inboxSection(await inbox.list(), { canEdit: true, now: NEWS_NOW })
+    const order = ['Posted in the last year (1)', 'The live one', 'Not checked yet (1)', 'Nothing for over a year (1)', 'No dates to go by (1)', 'Could not be read (3)'].map(t => html.indexOf(t))
+    expect(order.every((n, i) => n > (order[i - 1] ?? -1))).toBe(true)
+  })
+
+  it('has shapes that accept both kinds of suggestion', async () => {
+    const validator = await ShapeValidator.load()
+    const date = d => `"${d}"^^<http://www.w3.org/2001/XMLSchema#dateTime>`
+    const dim = 'http://purl.org/stuff/dim/'
+    const feed = `<${dim}feed-suggestion/1>`
+    const report = await validator.validateTriples([
+      `${feed} <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <${dim}FeedSuggestion> .`,
+      `${feed} <${dim}suggestedFeed> <https://a.example/feed> .`,
+      `${feed} <${dim}suggestionStatus> "new" .`,
+      `${feed} <${dim}feedChecked> ${date('2026-09-26T12:00:00Z')} .`,
+      `${feed} <${dim}latestPost> ${date('2026-09-01T00:00:00Z')} .`,
+      `<${dim}suggestion/1> <${dim}linkDecision> "accepted" .`
+    ])
+    expect(report.conforms).toBe(true)
+  })
+})
+
 const TOKEN = 'test-token-0123456789abcdef'
 let servers = []
 afterEach(async () => {
@@ -155,5 +215,40 @@ describe('the inbox on Manage feeds', () => {
     expect((await post({ action: 'dismiss', suggestions: wood.id })).notice).toBe('Dismissed 1 suggestion.')
     expect(await inbox.list()).toEqual([])
     await poller.running
+  })
+
+  it('unsubscribes from the river, offers to undo, and does not suggest the feed again', async () => {
+    const { inbox, store } = await inboxOver()
+    const rss = '<rss version="2.0"><channel><title>Synth</title><item><title>A VCO</title><link>https://synth.example/vco</link><pubDate>Fri, 25 Sep 2026 10:00:00 +0000</pubDate></item></channel></rss>'
+    const { impl } = fakeFetch({ 'https://synth.example/feed': { body: rss } })
+    const poller = new Poller({ store, config: { ...NEWS_CONFIG, perHostIntervalMs: 0 }, fetchImpl: impl, now: () => NEWS_NOW, sleep: async () => {} })
+    const auth = new Auth({ token: TOKEN, accounts: [{ id: 'helper', role: 'editor', token: 'helper-token-0123456789' }] })
+    const server = createServer({ facets: [createNewsFacet({ store, poller, inbox, fetchImpl: impl })], defaultFacet: 'news', services: { auth, repository: store.repository } })
+    servers.push(server)
+    await new Promise(resolve => server.listen(0, resolve))
+    const base = `http://localhost:${server.address().port}`
+    const as = (token, accept = 'text/html') => ({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: accept })
+    const river = (token = TOKEN, path = '/news/') => fetch(base + path, { headers: as(token) }).then(r => r.text())
+    const post = (path, body, accept) => fetch(base + path, { method: 'POST', redirect: 'manual', headers: as(TOKEN, accept), body: JSON.stringify(body) })
+
+    await post('/news/feeds', { url: 'https://synth.example/feed' }, 'application/json')
+    const [feed] = await store.feedList()
+    expect(await river()).toContain(`action="/news/feed/${feed.slug}/delete"`)
+    expect(await river()).not.toContain('data-confirm="Unsubscribe from')
+    expect(await river('helper-token-0123456789')).not.toContain('class="unsubscribe"')
+    expect(await (await fetch(`${base}/news/`)).text()).not.toContain('class="unsubscribe"')
+    await store.setFlags((await store.itemList()).items, { starred: true })
+    expect(await river()).toContain('1 of them starred?')
+
+    expect(await (await post(`/news/feed/${feed.slug}/delete`, {}, 'application/json')).json()).toEqual({ ok: true, deleted: 1, title: 'Synth', url: 'https://synth.example/feed', unread: 0 })
+    expect((await inbox.addFromPage({ html: page(alt('/feed')), pageUrl: 'https://synth.example/vco' })).added).toEqual([])
+    const [gone] = await inbox.list({ status: 'dismissed' })
+    const back = await river(TOKEN, `/news/?unsubscribed=${gone.id}`)
+    expect(back).toContain('Unsubscribed from Synth.')
+    expect(back).toContain('name="url" value="https://synth.example/feed"')
+
+    await post('/news/feeds', { url: gone.url }, 'application/json') // Undo
+    expect(await store.feedList()).toHaveLength(1)
+    expect(await inbox.list({ status: 'dismissed' })).toEqual([])
   })
 })

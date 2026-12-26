@@ -38,11 +38,26 @@ export function parseLastCommit (output) {
   return { at: line.slice(0, tab), message: line.slice(tab + 1).trim().slice(0, MAX_ITEM_CHARS) }
 }
 
-const clip = s => s.trim().slice(0, MAX_ITEM_CHARS)
+const clip = s => s.trim().length > MAX_ITEM_CHARS ? `${s.trim().slice(0, MAX_ITEM_CHARS - 1)}…` : s.trim()
 
-/** Unticked checkboxes (`- [ ] …`) in a TODO.md. */
+/**
+ * Unticked checkboxes (`- [ ] …`) in a TODO.md, each with the lines it wraps
+ * onto. A "Definition of done" section is a checklist, not work: skipped.
+ */
 export function todoItems (markdown) {
-  return [...String(markdown ?? '').matchAll(/^\s*[-*+]\s+\[ \]\s+(.+)$/gm)].map(m => clip(m[1])).filter(Boolean).slice(0, MAX_ITEMS)
+  const items = []
+  let open = false
+  let skip = false
+  for (const line of String(markdown ?? '').split(/\r?\n/)) {
+    if (/^#+\s/.test(line)) skip = /definition of done/i.test(line)
+    if (skip) continue
+    const box = line.match(/^\s*[-*+]\s+\[ \]\s+(.+)$/)
+    if (box) items.push(box[1].trim())
+    else if (open && /^\s+\S/.test(line) && !/^\s*([-*+]|\d+[.)])\s/.test(line)) items[items.length - 1] += ` ${line.trim()}`
+    else { open = false; continue }
+    open = true
+  }
+  return items.map(clip).filter(Boolean).slice(0, MAX_ITEMS)
 }
 
 /** List items in an INBOX.md that aren't ticked off. */

@@ -21,6 +21,7 @@ export class OutlineStore {
     this.queries = queries
     this.now = now
     this.outlines = null // slug → outline
+    this.onChange = null // (outline) => …, after its items change (common/goals)
   }
 
   async graph () {
@@ -113,6 +114,7 @@ export class OutlineStore {
     }
     await this.repository.add({ graph: await this.graph(), subject: node.iri, triples: nodeTriples({ ...node, outline: outline.iri }), actor, summary: 'new node' })
     outline.nodes.set(id, node)
+    await this.onChange?.(outline)
     return node
   }
 
@@ -145,6 +147,7 @@ export class OutlineStore {
     }
     await this.repository.replace({ graph: await this.graph(), subject: node.iri, predicates, triples, actor, summary: `edit ${predicates.map(p => p.replace(/^.*[/#]/, '')).join(', ')}` })
     Object.assign(node, next)
+    if (title !== undefined) await this.onChange?.(outline)
     return node
   }
 
@@ -165,6 +168,7 @@ export class OutlineStore {
     })
     node.parent = plan.parent
     node.position = position
+    await this.onChange?.(outline)
     if (plan.expand?.collapsed) await this.updateNode(outline, plan.expand, { collapsed: false }, actor)
     return { node, moved: true }
   }
@@ -176,6 +180,7 @@ export class OutlineStore {
     await this.repository.deleteResources({ graph: await this.graph(), subjects: iris, actor, summary: `deleted ${doomed.length} node(s): ${node.title.slice(0, 60)}` })
     if (this.links) await this.links.forget(iris)
     for (const n of doomed) outline.nodes.delete(n.id)
+    await this.onChange?.(outline)
     return doomed.map(n => n.id)
   }
 

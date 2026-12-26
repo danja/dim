@@ -42,7 +42,8 @@ export function registerMcpRoutes (router, { services, origin = null, fetchImpl 
     const reply = await handleMessage(message, {
       fetch: fetchImpl,
       base: `http://127.0.0.1:${request.socket.localPort}`,
-      authorization: request.headers.authorization
+      authorization: request.headers.authorization,
+      identity
     })
     if (!reply) {
       response.writeHead(202, { 'Content-Length': 0 })

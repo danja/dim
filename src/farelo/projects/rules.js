@@ -62,6 +62,23 @@ export function applyDetails (current, fields) {
 
 export const stateOfProject = details => details?.state ?? 'active'
 
+/**
+ * The tasks not to suggest: those in a paused, someday or done project, at
+ * any depth. states: Map project iri → its details. → Set of task iris
+ */
+export function inactiveTasks (tasks, states) {
+  const byIri = new Map(tasks.map(t => [t.iri, t]))
+  const inactive = task => {
+    const seen = new Set()
+    for (let t = task; t && !seen.has(t.iri); t = byIri.get(t.project)) {
+      seen.add(t.iri)
+      if (t.isProject && stateOfProject(states.get(t.iri)) !== 'active') return true
+    }
+    return false
+  }
+  return new Set(tasks.filter(inactive).map(t => t.iri))
+}
+
 /** Days between reviews: the project's own, else the default for its status; null when never due. */
 export function reviewCadence (details, config = PROJECT_CONFIG) {
   const state = stateOfProject(details)

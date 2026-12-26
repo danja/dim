@@ -1,5 +1,5 @@
 import { send, sendText, sendHtml, redirect } from '../../common/http/respond.js'
-import { negotiate } from '../../common/http/negotiate.js'
+import { negotiate, prefersMarkdown } from '../../common/http/negotiate.js'
 import { writeRoute } from '../../common/http/write.js'
 import { wantsJson } from '../../common/http/body.js'
 import { diffLines, diffStats } from '../../common/text/diff.js'
@@ -48,6 +48,9 @@ export function registerRoutes (router, { store, tabs, services, registry, origi
       return sendHtml(response, 404, renderMissing({ slug: match[1], title: url.searchParams.get('title'), tabs, session }))
     }
     if (match[2] === '.md') return sendText(response, 200, page.content, 'text/markdown; charset=utf-8')
+    // To read on its own, with the revision an edit must name. The title is labelled, not
+    // a heading: an agent editing the page took a heading for part of the text.
+    if (!match[2] && prefersMarkdown(request.headers.accept)) return sendText(response, 200, `Title: ${page.title}\nRevision: ${page.revision}\n\n${page.content}`, 'text/markdown; charset=utf-8')
     if (match[2] === '.ttl') return sendText(response, 200, await store.turtle(page), 'text/turtle; charset=utf-8')
     if (negotiate(match[2], request.headers.accept) !== 'html') return send(response, 200, page)
     const bad = session.user ? await badLinks(page.content, registry) : []

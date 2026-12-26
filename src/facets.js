@@ -22,18 +22,19 @@ import { stubFacet } from './common/facets/stubFacet.js'
  * { store, title, author } (likewise). calendar: an EventStore (likewise). client: the SPARQL client, for
  * Squirt's timeline and bookmark capture. advisor: the "What next?" Advisor
  * (shown in Farelo and on Squirt). projects / clones: a ProjectStore and
- * CloneStore for Farelo's projects pages (optional). archive: a list of BlogArchive
+ * CloneStore for Farelo's projects pages (optional). goals: a GoalStore, suggestions: a SuggestionStore, todo: a TodoSuggestions (optional).
+ * archive: a list of BlogArchive
  * collections (src/archive); without any there's no Archive tab. autoEnrich: fetches, summarises and
  * embeds bookmarks saved in DIM (src/gnamgnam/AutoEnricher.js).
  */
-export function createFacets ({ search, autoEnrich = null, intent = null, outlines = null, tasks = null, rolls = null, wiki = null, news = null, blog = null, calendar = null, client = null, advisor = null, projects = null, clones = null, archive = null, ask = {} }) {
+export function createFacets ({ search, autoEnrich = null, intent = null, outlines = null, tasks = null, rolls = null, wiki = null, news = null, blog = null, calendar = null, client = null, advisor = null, projects = null, clones = null, goals = null, suggestions = null, todo = null, archive = null, ask = {} }) {
   return [
     createGnamgnamFacet({ search, autoEnrich, intent }),
     outlines
       ? createTrestleFacet({ store: outlines })
       : stubFacet({ id: 'trestle', label: 'Trestle', phase: 5, description: 'Outliner: the Workflowy outline, editable, with every link one click away.' }),
     tasks
-      ? createFareloFacet({ store: tasks, rolls, advisor, projects, clones })
+      ? createFareloFacet({ store: tasks, rolls, advisor, projects, clones, goals, suggestions, todo })
       : stubFacet({ id: 'farelo', label: 'Farelo', phase: 6, description: 'Kanban board with Getting Things Diced: pick the next task by a priority-weighted dice roll.' }),
     wiki
       ? createWikiFacet({ store: wiki })

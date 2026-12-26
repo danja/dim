@@ -2,7 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import faiss from 'faiss-node'
 import VectorOperations from './VectorOperations.js'
-import { withFileLock, writeWhole, savedWriteId, newWriteId } from './indexFile.js'
+import { withFileLock, writeWhole, replaceWhole, savedWriteId, newWriteId } from './indexFile.js'
 
 /**
  * The vector index: persisted, incrementally updated, and on the hot path.
@@ -199,7 +199,8 @@ export class VectorIndex {
       if (onDisk && onDisk !== this.writeId) await this.#mergeFromDisk()
       const saving = new Map(this.pending) // changes made while writing stay pending
       const writeId = newWriteId()
-      await writeWhole(this.path, this.index.toBuffer())
+      // Not toBuffer(): faiss-node never frees its copy (see load()).
+      await replaceWhole(this.path, tmp => this.index.write(tmp))
       await writeWhole(this.sidecarPath, JSON.stringify({
         version: SIDECAR_VERSION,
         model: this.model,
@@ -274,7 +275,9 @@ export class VectorIndex {
     }
 
     const instance = new VectorIndex({ dimension, path: indexPath, model })
-    instance.index = faiss.IndexFlatIP.fromBuffer(await fs.promises.readFile(indexPath))
+    // read() and write(), not fromBuffer() and toBuffer(): in faiss-node 0.5.1
+    // those two leak a copy of the whole index on every call.
+    instance.index = faiss.IndexFlatIP.read(indexPath)
     instance.iriByPosition = sidecar.iriByPosition
     instance.orphans = new Set(sidecar.orphans ?? [])
     instance.positionByIri = new Map()

@@ -92,8 +92,8 @@ node bin/restore.js 20260927-031700Z --yes --with-cache
 
 ## Every night, automatically
 
-`bin/backup-nightly.sh` runs all three layers in turn: the snapshot, its
-check, then the copy off this machine (restic, below; skipped, and the log
+`bin/backup-nightly.sh` runs the layers in turn: the snapshot, its
+check, the copy to another disk (below), then the copy off this machine (restic, below; skipped, and the log
 says so, until `~/.config/dim/backup.env` names a repository). Each step
 runs only if the one before worked, so a backup that fails its check is
 never copied. It exits non-zero on any failure.
@@ -141,6 +141,29 @@ sudo systemctl enable --now dim-backup.timer
 sudo systemctl start dim-backup
 journalctl -u dim-backup
 ```
+
+## To another disk
+
+In `~/.config/dim/backup.env`, with a folder that exists on an external drive:
+
+```sh
+BACKUP_COPY_DIR=/backup/dim
+BACKUP_COPY_KEEP=60
+```
+
+```sh
+mkdir -m 700 /backup/dim
+bin/backup-copy.sh backups /backup/dim      # one now; the nightly run does it from here on
+node bin/restore.js /backup/dim/<time> --check
+```
+
+Each night, after the check, `bin/backup-copy.sh` copies the backups there, compares
+the newest byte for byte, and keeps the newest 60. If the drive isn't mounted the
+folder isn't there, and the night's run fails and says so. The copy isn't encrypted,
+and a drive in the same room doesn't survive a fire or a theft: restic does both.
+
+**Backups never go in git.** `backups/` and `data/backups/` are ignored: they hold the
+whole store.
 
 ## Off this machine: restic
 

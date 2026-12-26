@@ -4,6 +4,7 @@ import { createArchiveFacet, contentWords, singular } from '../../src/archive/in
 import { createGnamgnamFacet } from '../../src/gnamgnam/index.js'
 import { createServer } from '../../src/server.js'
 import Auth from '../../src/common/http/auth.js'
+import { callTool } from '../../src/mcp/tools.js'
 import QueryService from '../../src/common/store/QueryService.js'
 
 const SITE = 'http://danny.ayers.name/'
@@ -134,6 +135,22 @@ describe('archive pages', () => {
     expect(json.posts.map(p => p.path)).toEqual(['journal/2024-05-30'])
     expect(json.posts[0].body).toBeUndefined()
     expect((await fetch(`${base}/archive/nope/`)).status).toBe(404)
+  })
+
+  it('reads as Markdown through dim_get, cut at a heading, and as JSON on request', async () => {
+    const body = `First.\n\n${'word '.repeat(150)}\n\n## Later\n\n${'more '.repeat(200)}end`
+    // A repository's page has a path that itself ends in .md.
+    const base = await listen(archive([row('2024-05-30', { body }), row('2024-06-01.md', { headline: 'Notes', body: 'Text.' })]).blog)
+    const get = async (args) => (await callTool({ fetch, base, authorization: 'Bearer test-token-0123456789abcdef' }, 'dim_get', args)).content[0].text
+    const path = '/archive/blog/journal/2024-05-30'
+    expect(await get({ path })).toBe(`# Post 2024-05-30\n\nDate: 2024-05-30\n\n${body}`)
+    expect(await get({ path, maxChars: 950 })).toMatch(/word\n\n\(cut: /)
+    expect(await get({ path: '/archive/blog/journal/2024-06-01.md' })).toMatch(/^# Notes\n\nDate: 2024-06-01\n\nText\.$/)
+    expect(JSON.parse(await get({ path: `${path}.json` }))).toMatchObject({ iri: `${SITE}journal/2024-05-30`, body })
+    expect(JSON.parse(await get({ path: '/archive/blog/.json' })).posts).toHaveLength(2)
+    // Asked the way everything else asks, it is JSON as before.
+    const json = await fetch(`${base}${path}`, { headers: { accept: 'application/json, text/markdown;q=0.9' } })
+    expect(await json.json()).toMatchObject({ body })
   })
 
   it('says when the blog store cannot be read', async () => {

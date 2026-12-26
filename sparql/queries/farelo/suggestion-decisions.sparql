@@ -1,0 +1,4 @@
+# The user's decisions on suggested links, kept with the tasks so a rerun of
+# bin/suggest-links.js (which replaces the suggestions) doesn't lose them.
+SELECT ?suggestion ?status
+WHERE { GRAPH ${graph} { ?suggestion dim:linkDecision ?status } }

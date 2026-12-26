@@ -1,5 +1,5 @@
 # Feeds found on bookmarked pages (the feed inbox), with where they were found.
-SELECT ?suggestion ?feed ?title ?foundOn ?created ?status
+SELECT ?suggestion ?feed ?title ?foundOn ?created ?status ?checked ?latest ?error
        (GROUP_CONCAT(DISTINCT STR(?source); separator=" ") AS ?sources)
 WHERE {
   GRAPH ${graph} {
@@ -8,6 +8,9 @@ WHERE {
     OPTIONAL { ?suggestion dim:foundOn ?foundOn }
     OPTIONAL { ?suggestion dcterms:created ?created }
     OPTIONAL { ?suggestion dcterms:source ?source }
+    OPTIONAL { ?suggestion dim:feedChecked ?checked }
+    OPTIONAL { ?suggestion dim:latestPost ?latest }
+    OPTIONAL { ?suggestion dim:lastError ?error }
   }
 }
-GROUP BY ?suggestion ?feed ?title ?foundOn ?created ?status
+GROUP BY ?suggestion ?feed ?title ?foundOn ?created ?status ?checked ?latest ?error

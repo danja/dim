@@ -83,13 +83,17 @@ export const NEWS_CONFIG = {
   maxBytes: 5 * 1024 * 1024,
   maxItemsPerPoll: 100, // newest first; a feed dumping its archive is capped
   firstPollUnreadDays: 14, // on subscribing, older items start as read
-  retentionDays: 90, // prune: items first seen longer ago go, unless starred
+  retentionDays: 90, // prune: items first seen longer ago go, unless starred; posts older than this aren't stored
+  firstPollKeep: 5, // except a new subscription's newest few, however old, to show what it's like
+  quietAfterDays: 30, // no post for this long: polled only every quietPollMinutes
+  quietPollMinutes: 24 * 60,
   parkAfterFailures: 3, // failures in a row before a feed is set aside (refused and gone: at once)
   // Feeds found on bookmarked pages (the feed inbox; bin/feed-scan.js):
   discoverMaxPerPage: 3, // a page's own feeds, comment feeds left out
   discoverSkipHosts: ['github.com', 'gist.github.com', 'gitlab.com'], // every page has a feed of little interest (commits)
   scanPagesPerHost: 3, // pages tried per site before giving up on it (stops at the first that has a feed)
   scanMaxBytes: 512 * 1024, // feed links are in the <head>; no need for the whole page
+  suggestActiveDays: 365, // a suggested feed with no post for longer is listed apart, as quiet (bin/feed-check.js)
   userAgent: 'dim-news/0.1 (+http://localhost:4110/about/crawler)'
 }
 
@@ -112,6 +116,11 @@ export const RAG_CONFIG = {
   similarity: { enabled: false, k: 4, minScore: 0.6, weight: 0.7, nodes: 5 },
   // Optional: clusters of the links/topics graph with an LLM summary each (bin/communities.js builds them).
   communities: { enabled: false, k: 2, minScore: 0.5, memberBoost: 0.5, memberLimit: 5, minSize: 3, summaryModel: 'qwen2.5:3b', summaryTokens: 250, summaryTimeoutMs: 120000, summaryMembers: 25 }
+}
+
+/** The tools agents get (src/mcp). */
+export const MCP_CONFIG = {
+  searchLimit: 10 // dim_search results when none is asked for; 30 came to about 11,000 characters
 }
 
 /** The Ask tab (src/ask): a chat over graph RAG, answered by a local model or a hosted one. */
@@ -170,6 +179,22 @@ export const PROJECT_CONFIG = {
   // listed apart, not offered first as a project. Clones with no remote count as yours.
   owners: ['danja']
 }
+
+/**
+ * Goals (src/common/goals): the outline that says what helps what, and how
+ * much worth passes along each kind of edge (0 to 1) from what is helped to
+ * what helps it. An item is #greatly or #slightly by a hashtag, else normal.
+ */
+export const GOALS_CONFIG = {
+  outline: 'goals',
+  strengths: { greatly: 0.95, normally: 0.8, slightly: 0.4 },
+  // From a task to the ones it waits on: without them it can't be done.
+  neededBy: 0.95
+}
+
+// Suggested links between tasks and projects (bin/suggest-links.js). A local
+// server only. Reasoning models think before the answer: allow for it.
+export const SUGGEST_CONFIG = { server: 'basalt', maxTokens: 16000, timeoutMs: 600000 }
 
 // The archive (src/archive): outside writing read from its own dataset.
 export const ARCHIVE_CONFIG = {

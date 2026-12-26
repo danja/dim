@@ -48,10 +48,43 @@ instead. A refused write comes back as the tool's error (403, with why).
 
 | Tool | What |
 |---|---|
-| `dim_endpoints` | Lists read paths and write endpoints, with body fields (`method`, `filter` narrow it). Start here. |
-| `dim_search` | `q`, optional `facet`, `limit`: one ranked list across bookmarks, wiki, tasks, outlines, news, blog. |
-| `dim_get` | `path`: any page or data endpoint. `.json` / `.md` forms come back as such; other pages as text, links as `label (path)`. |
+| `dim_endpoints` | Lists read paths and write endpoints, with body fields (`method`, `filter` narrow it, `maxChars` cuts it). Start here. |
+| `dim_search` | `q`, optional `facet`, `limit` (default 10), `format`, `maxChars`: one ranked list across bookmarks, wiki, tasks, outlines, news, blog. |
+| `dim_context` | `q`, optional `options`, `format`, `maxChars`: cited passages on a question (below). |
+| `dim_get` | `path`, optional `maxChars`, `from`: any page or data endpoint. `.json` / `.md` forms come back as such; other pages as text, links as `label (path)`. |
+| `dim_add_task` | `title`, optional `note`, `project`, `priority`, `due`, `tags`. |
+| `dim_move_task` | `task`, `status` (backlog, todo, doing, blocked, done). |
+| `dim_save_note` | `title`, `content`, optional `tags`: a new wiki page. With `slug` and `revision`, replaces the text of that page. |
 | `dim_write` | `path`, `body`: the POST endpoint behind any form (new task, edit a page, annotate a bookmark, capture, link, subscribe, publish, delete…). |
+
+`format: "text"` on `dim_search` and `dim_context` gives label, link and passage
+per item, for agents with a small context. JSON is the default and is the one
+to use when an IRI is needed, e.g. to link two things. Code: `src/mcp/compact.js`.
+
+`maxChars` (200 or more) caps an answer from any reading tool. Search and
+context leave out whole results from the end, and the text form says how many
+were kept (the JSON has `omitted`). Other answers stop at a heading, paragraph or
+line and end with `(cut: characters … to … of …)`. From `dim_get` that note also
+gives the `from` to pass to read on, with nothing repeated or missed. That includes a `.json`
+path read with `dim_get`, which is then no longer valid JSON. Code: `src/mcp/cut.js`.
+
+The three tools after `dim_get` do one thing each, so an agent's user can allow
+"add a task" without also allowing "publish a post". They use the same routes as
+the forms, ignore any field they don't name, and answer in one line. A task may
+be given as its id or its `/farelo/task/…` link. `dim_save_note` refuses to
+overwrite a page changed since the revision given, a page that already exists when
+no revision is given, and text that ends with the cut note below. Code:
+`src/mcp/writeTools.js`.
+
+On connecting, each caller is told which account it is and what that may do: only
+the owner's token is told that it acts as the owner.
+
+Wiki pages come back from `dim_get` with `Title:` and `Revision:` lines above
+their Markdown; `.md` gives the text alone and `.json` every field.
+
+Archive pages come back from `dim_get` as Markdown under their title and date,
+which is easier to read and to cut. Add `.json` to the path for the IRI and the
+other fields.
 
 There is no separate agent API. Each tool makes the request a browser would,
 to the same server over loopback, carrying the agent's token, so validation

@@ -157,3 +157,6 @@ data/intent-model.jsonl
 data/intent-posts.jsonl
 data/*.lock
 data/*.tmp
+
+# Nightly backups (docs/backup.md): the whole store, private. Never in git.
+backups/

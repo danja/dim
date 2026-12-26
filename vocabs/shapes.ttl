@@ -9,6 +9,7 @@
 @prefix prov:    <http://www.w3.org/ns/prov#> .
 @prefix schema:  <https://schema.org/> .
 @prefix sioc:    <http://rdfs.org/sioc/ns#> .
+@prefix prj:     <http://purl.org/stuff/project/> .
 
 dim:shapes a owl:Ontology ;
     rdfs:label "DIM validation shapes" ;
@@ -259,6 +260,26 @@ dim:ProjectShape a sh:NodeShape ;
     sh:property [ sh:path dim:repository ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:pattern "^https?://" ; sh:message "One repository, as a web URL." ] ;
     sh:property [ sh:path dim:clonePath ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^/" ; sh:message "One clone path, absolute." ] .
 
+## Goals (graph:alignment/goals).
+dim:HelpsShape a sh:NodeShape ;
+    sh:targetSubjectsOf prj:helps, dim:helpsGreatly, dim:helpsSlightly ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path prj:helps ; sh:minCount 1 ; sh:nodeKind sh:IRI ; sh:message "What helps something says so with prj:helps." ] .
+
+## Suggested links, and the decisions on them.
+dim:SuggestionShape a sh:NodeShape ;
+    sh:targetClass dim:Suggestion ;
+    sh:property [ sh:path dim:suggestedKind ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "dependsOn" "helps" ) ; sh:message "A suggestion is dependsOn or helps." ] ;
+    sh:property [ sh:path dim:suggestedFrom ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:pattern "^http://purl\\.org/stuff/dim/task/" ] ;
+    sh:property [ sh:path dim:suggestedTo ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:pattern "^http://purl\\.org/stuff/dim/task/" ] ;
+    sh:property [ sh:path dim:suggestedIn ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path dim:reason ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:maxLength 200 ] ;
+    sh:property [ sh:path dim:confidence ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
+    sh:property [ sh:path dim:inferredBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+dim:LinkDecisionShape a sh:NodeShape ;
+    sh:targetSubjectsOf dim:linkDecision ;
+    sh:property [ sh:path dim:linkDecision ; sh:maxCount 1 ; sh:in ( "accepted" "reversed" "rejected" ) ; sh:message "A decision is accepted, reversed or rejected." ] .
+
 ## Wiki.
 dim:WikiPageShape a sh:NodeShape ;
     sh:targetClass dim:WikiPage ;
@@ -293,6 +314,9 @@ dim:FeedSuggestionShape a sh:NodeShape ;
     sh:targetClass dim:FeedSuggestion ;
     sh:property [ sh:path dim:suggestedFeed ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:pattern "^https?://" ] ;
     sh:property [ sh:path dim:suggestionStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "new" "dismissed" ) ] ;
+    sh:property [ sh:path dim:feedChecked ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path dim:latestPost ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path dim:lastError ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
     sh:property [ sh:path dim:foundOn ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
     sh:property [ sh:path dcterms:title ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
     sh:property [ sh:path dcterms:created ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] .

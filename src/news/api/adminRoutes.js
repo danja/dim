@@ -18,7 +18,7 @@ export function registerAdminRoutes (router, { store, poller, inbox = null, tabs
   }))
 
   router.get(ADMIN_PATH, async ({ response, url, session }) =>
-    sendHtml(response, 200, renderAdminPage({ feeds: await store.feedList(), counts: await store.counts(), suggestions: inbox ? await withSources(await inbox.list()) : null, notice: url.searchParams.get('notice'), polling: Boolean(poller.running), tabs, session })))
+    sendHtml(response, 200, renderAdminPage({ feeds: await store.feedList(), counts: await store.counts(), suggestions: inbox ? await withSources(await inbox.list()) : null, now: inbox?.now(), notice: url.searchParams.get('notice'), polling: Boolean(poller.running), tabs, session })))
 
   // The old subscriptions page is the admin page now.
   router.get('/news/feeds', ({ response, url }) => redirect(response, 301, ADMIN_PATH + url.search))
@@ -67,7 +67,10 @@ export function registerAdminRoutes (router, { store, poller, inbox = null, tabs
     }
     if (action === 'delete') {
       let items = 0
-      for (const f of ticked) items += await store.deleteFeed(f, identity.user)
+      for (const f of ticked) {
+        items += await store.deleteFeed(f, identity.user)
+        await inbox?.noteUnsubscribed(f)
+      }
       return done(`Deleted ${plural(ticked.length, 'feed')} and ${items} items.`)
     }
     throw Object.assign(new Error(`Unknown action "${action}"`), { status: 400 })
