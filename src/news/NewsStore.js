@@ -177,30 +177,34 @@ export class NewsStore {
 
   // ── Items ────────────────────────────────────────────────────────────
 
-  /**
-   * Parsed items not seen before → stored. Items already stored without a
-   * date get the feed's date for them, if it now has one. → the new items.
-   */
+  /** A date more than a day ahead is a feed's mistake; it would pin the item to the top. */
+  #plausible (date) {
+    return date && date <= new Date(this.now().getTime() + 86400000).toISOString() ? date : null
+  }
+
+  /** Items already stored without a date get the one the feed now gives. */
+  async fillDates (feed, parsed) {
+    await this.#load()
+    for (const p of parsed) {
+      const item = this.items.get(itemId(feed.iri, p.guid))
+      const published = this.#plausible(p.published)
+      if (!item || item.published || !published) continue
+      await replaceDirect(this.client, await this.itemGraph(), item.iri, [P.issued], [`${iri(item.iri)} ${iri(P.issued)} ${typedLiteral(new Date(published))} .`])
+      item.published = published
+    }
+  }
+
+  /** Parsed items not seen before → stored. → the new items. */
   async addItems (feed, parsed) {
     await this.#load()
     const at = this.now().toISOString()
-    // A date more than a day ahead is a feed's mistake; it would pin the item to the top.
-    const soon = new Date(this.now().getTime() + 86400000).toISOString()
     let fresh = []
     const ids = new Set()
-    const redate = []
     for (const p of parsed) {
       const id = itemId(feed.iri, p.guid)
-      const published = p.published && p.published <= soon ? p.published : null
-      const known = this.items.get(id)
-      if (known && !known.published && published) redate.push([known, published])
-      if (known || ids.has(id)) continue
+      if (this.items.has(id) || ids.has(id)) continue
       ids.add(id)
-      fresh.push({ id, iri: itemIri(id), feed: feed.iri, title: p.title, link: p.link ? absoluteUrl(p.link, null) : null, guid: p.guid.slice(0, 2000), published, firstSeen: at, author: p.author, summary: p.summary, snippet: p.summary?.slice(0, 400) ?? null, categories: p.categories, read: false, starred: false })
-    }
-    for (const [item, published] of redate) {
-      await replaceDirect(this.client, await this.itemGraph(), item.iri, [P.issued], [`${iri(item.iri)} ${iri(P.issued)} ${typedLiteral(new Date(published))} .`])
-      item.published = published
+      fresh.push({ id, iri: itemIri(id), feed: feed.iri, title: p.title, link: p.link ? absoluteUrl(p.link, null) : null, guid: p.guid.slice(0, 2000), published: this.#plausible(p.published), firstSeen: at, author: p.author, summary: p.summary, snippet: p.summary?.slice(0, 400) ?? null, categories: p.categories, read: false, starred: false })
     }
     if (!fresh.length) return []
     const validator = this.repository.validator

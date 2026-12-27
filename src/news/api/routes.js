@@ -8,6 +8,7 @@ import { hostOf } from '../../common/links/urls.js'
 import { saveAsBookmark, makeTask } from '../saveAs.js'
 import { itemPath, feedPath } from './common.js'
 import { renderRiver, renderItemPage, riverQuery } from './river.js'
+import { cursorOf } from '../itemViews.js'
 import { renderFeedPage } from './feedsPage.js'
 import { ADMIN_PATH } from './adminPage.js'
 import { registerAdminRoutes } from './adminRoutes.js'
@@ -71,7 +72,7 @@ export function registerRoutes (router, { store, poller, inbox = null, tasks, fe
   router.get('/news/items.json', async ({ response, url }) => {
     const limit = Math.min(Number(url.searchParams.get('limit')) || 50, 500)
     const { items, more } = await store.itemList({ ...queryOf(url), limit })
-    return send(response, 200, { items: items.map(i => ({ ...i, href: itemPath(i) })), more })
+    return send(response, 200, { items: items.map(i => ({ ...i, href: itemPath(i) })), more, next: more ? cursorOf(items.at(-1)) : null })
   })
 
   router.get(new RegExp(`^/news/item/${ID}(\\.json)?$`), async ({ request, response, match, session }) => {

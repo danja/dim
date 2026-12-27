@@ -28,6 +28,9 @@ export function when (iso, now = new Date()) {
   return `<time datetime="${esc(t.toISOString())}">${esc(label)}</time>`
 }
 
+/** An item's date; one the feed didn't date says when DIM found it instead. */
+export const itemWhen = item => item.published ? when(item.published) : `found ${when(item.firstSeen)}`
+
 export const STATUS_LABELS = Object.freeze({ new: 'not polled yet', ok: 'ok', 'not-modified': 'ok (unchanged)', error: 'error', refused: 'refused', gone: 'gone' })
 
 export function statusBadge (feed) {
@@ -59,7 +62,7 @@ export function itemRow (item, { feeds, session, returnPath, bookmarked = null, 
     ? `<a class="out" href="${esc(item.link)}" rel="noopener noreferrer" data-read-id="${esc(item.id)}">${title}</a>`
     : `<a href="${itemPath(item)}">${title}</a>`
   const saved = bookmarked?.get(item.id)
-  const meta = [feed ? `<a href="${feedPath(feed)}">${esc(feed.title)}</a>` : '', when(item.published ?? item.firstSeen), item.author ? esc(item.author) : '', saved ? `<a class="bookmarked" href="${esc(saved.href)}">bookmarked</a>` : '', `<a href="${itemPath(item)}">details</a>`].filter(Boolean).join(' · ')
+  const meta = [feed ? `<a href="${feedPath(feed)}">${esc(feed.title)}</a>` : '', itemWhen(item), item.author ? esc(item.author) : '', saved ? `<a class="bookmarked" href="${esc(saved.href)}">bookmarked</a>` : '', `<a href="${itemPath(item)}">details</a>`].filter(Boolean).join(' · ')
   const snippet = item.snippet ? `<p class="snippet">${esc(item.snippet.replace(/\s+/g, ' ').slice(0, 280))}${item.snippet.length > 280 ? '…' : ''}</p>` : ''
   return `<li class="news-item${item.read ? ' read' : ''}${item.starred ? ' starred' : ''}" data-id="${esc(item.id)}"${feed ? ` data-feed="${esc(feed.slug)}"` : ''}>
 <h2>${heading}</h2>

@@ -56,6 +56,32 @@ describe('Poller', () => {
     expect((await vco()).published).toBe('2026-09-22T10:00:00.000Z') // BST is +0100
   })
 
+  const undated = stamp => rss.replace(/<pubDate>.*<\/pubDate>/g, '').replace(/<lastBuildDate>.*<\/lastBuildDate>/g, '').replace('<channel>', `<channel><lastBuildDate>${stamp}</lastBuildDate>`)
+  const dates = async store => (await store.itemList({ view: 'all' })).items.map(i => i.published)
+
+  it("dates a new feed's undated posts by the feed itself, unless that is only the time of asking", async () => {
+    const { store, poller } = await setup({
+      'https://e.org/old': { body: undated('Sat, 19 Mar 2005 14:01:43 GMT') },
+      'https://e.org/now': { body: undated('Sat, 26 Sep 2026 11:59:00 GMT') }
+    })
+    await poller.pollFeed(await store.addFeed({ url: 'https://e.org/old', title: 'Old' }, 'test'))
+    expect((await dates(store)).filter(d => d === '2005-03-19T14:01:43.000Z').length).toBeGreaterThan(1)
+    expect((await store.itemList()).items).toEqual([]) // so old that they start as read
+    await poller.pollFeed(await store.addFeed({ url: 'https://e.org/now', title: 'Now' }, 'test'))
+    expect((await dates(store)).filter(d => d === null).length).toBeGreaterThan(1)
+  })
+
+  it('keeps a post that turns up later as new, even if the feed never updates its own date', async () => {
+    const body = undated('Sat, 19 Mar 2005 14:01:43 GMT')
+    let version = body.replace('post-123', 'post-first')
+    const { store, poller } = await setup({ 'https://e.org/f': () => ({ body: version }) })
+    const feed = await store.addFeed({ url: 'https://e.org/f', title: 'E' }, 'test')
+    await poller.pollFeed(feed)
+    version = body
+    expect(await poller.pollFeed(feed)).toMatchObject({ fresh: 1 })
+    expect((await store.itemList()).items).toMatchObject([{ guid: 'post-123', published: null }])
+  })
+
   it('treats a date more than a day ahead as no date', async () => {
     const future = rss.replace('Tue, 22 Sep 2026 10:00:00 +0000', 'Tue, 22 Sep 2027 10:00:00 +0000')
     const { store, poller } = await setup({ 'https://e.org/f': { body: future } })

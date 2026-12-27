@@ -69,6 +69,25 @@ describe('news routes', () => {
     expect((await post(base, '/news/feeds', { url: 'https://example.org/feed/' })).json).toMatchObject({ existing: true })
   })
 
+  it('pages through posts that share a date without skipping any, and says when undated ones were found', async () => {
+    const { base, store } = await listen()
+    const feed = await store.addFeed({ url: 'https://u.example/f', title: 'U' }, 'test')
+    await store.addItems(feed, Array.from({ length: 120 }, (_, n) => ({ guid: `g${n}`, title: `Post ${n}`, link: null, published: null, author: null, summary: null, categories: [] })))
+    const seen = []
+    let path = '/news/'
+    while (path) {
+      const html = await (await fetch(`${base}${path}`)).text()
+      seen.push(...[...html.matchAll(/<li class="news-item[^>]*data-id="([^"]+)"/g)].map(m => m[1]))
+      expect(html).toContain('found <time')
+      path = html.match(/href="([^"]+)">Older/)?.[1].replaceAll('&amp;', '&')
+    }
+    expect(seen).toHaveLength(120)
+    expect(new Set(seen).size).toBe(120)
+    const { items, next } = await (await fetch(`${base}/news/items.json?limit=100`)).json()
+    const rest = await (await fetch(`${base}/news/items.json?limit=100&before=${encodeURIComponent(next)}`)).json()
+    expect([items.length, rest.items.length, rest.next]).toEqual([100, 20, null])
+  })
+
   it('saves an item as a bookmark or a task, linked back and starred', async () => {
     const { base, store, made, links, changes } = await listen()
     await post(base, '/news/feeds', { url: 'https://example.org/feed/' })

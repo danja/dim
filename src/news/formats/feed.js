@@ -5,9 +5,9 @@ import { feedDate } from './dates.js'
 /**
  * RSS 2.0, RSS 1.0 (RDF), Atom and JSON Feed → one shape:
  *
- *   { format, title, siteUrl, items: [{ guid, link, title, published, author, summary, categories }] }
+ *   { format, title, siteUrl, updated, items: [{ guid, link, title, published, author, summary, categories }] }
  *
- * Tolerant of the usual mess (CDATA, HTML in titles, relative links, missing
+ * updated: the feed's own date, or null. Tolerant of the usual mess (CDATA, HTML in titles, relative links, missing
  * guids); throws FeedParseError when the document is not a feed at all.
  */
 
@@ -92,7 +92,7 @@ function parseAtom (feed, base) {
     summary: summaryOf(e.summary, e.content),
     categories: list(e.category).map(c => c['@_term'] ?? c['@_label'] ?? text(c))
   }, siteUrl ?? base))
-  return { format: 'atom', title: cleanTitle(text(feed.title)), siteUrl, items }
+  return { format: 'atom', title: cleanTitle(text(feed.title)), siteUrl, updated: isoDate(text(feed.updated)), items }
 }
 
 // ── RSS 2.0 and 1.0 ──────────────────────────────────────────────────
@@ -113,16 +113,18 @@ function rssItems (items, base) {
   })
 }
 
+const channelDate = channel => isoDate(text(channel.lastBuildDate) || text(channel.pubDate) || text(channel['dc:date']))
+
 function parseRss (rss, base) {
   const channel = rss.channel ?? {}
   const siteUrl = absolute(list(channel.link).map(text).find(Boolean), base)
-  return { format: 'rss', title: cleanTitle(text(channel.title)), siteUrl, items: rssItems(channel.item, siteUrl ?? base) }
+  return { format: 'rss', title: cleanTitle(text(channel.title)), siteUrl, updated: channelDate(channel), items: rssItems(channel.item, siteUrl ?? base) }
 }
 
 function parseRdf (rdf, base) {
   const channel = rdf.channel ?? {}
   const siteUrl = absolute(text(list(channel.link)[0]), base)
-  return { format: 'rdf', title: cleanTitle(text(channel.title)), siteUrl, items: rssItems(rdf.item, siteUrl ?? base) }
+  return { format: 'rdf', title: cleanTitle(text(channel.title)), siteUrl, updated: channelDate(channel), items: rssItems(rdf.item, siteUrl ?? base) }
 }
 
 // ── JSON Feed ────────────────────────────────────────────────────────
@@ -138,7 +140,7 @@ function parseJsonFeed (json, base) {
     summary: summaryOf(i.summary, i.content_text, i.content_html),
     categories: list(i.tags).map(String)
   }, siteUrl ?? base))
-  return { format: 'json', title: cleanTitle(String(json.title ?? '')), siteUrl, items }
+  return { format: 'json', title: cleanTitle(String(json.title ?? '')), siteUrl, updated: null, items }
 }
 
 /** text: the fetched document; url: where it came from (for relative links). */

@@ -90,16 +90,21 @@ export class Poller {
       return fail('error', error.message, code)
     }
 
-    const newest = parsed.items
+    const first = !feed.lastPolled
+    // A feed that dates itself but not its posts: they are no newer than it is.
+    // Not for posts that turn up later, which are new whatever the feed says,
+    // nor when the feed's date is just the time of asking.
+    const feedDate = (first || refetch) && parsed.updated && parsed.updated < this.#daysAgo(1) ? parsed.updated : null
+    const newest = parsed.items.map(i => i.published || !feedDate ? i : { ...i, published: feedDate })
       .slice().sort((a, b) => (b.published ?? '').localeCompare(a.published ?? ''))
       .slice(0, this.config.maxItemsPerPoll)
-    const first = !feed.lastPolled
     // Posts past the retention age would only be pruned, then come back as
     // new and unread on the next poll.
     const keepFrom = this.#daysAgo(this.config.retentionDays)
     const wanted = newest.filter((i, n) => !i.published || i.published >= keepFrom || (first && n < this.config.firstPollKeep))
     let fresh
     try {
+      await this.store.fillDates(feed, newest)
       fresh = await this.store.addItems(feed, wanted)
       if (first && fresh.length) {
         // Subscribing shouldn't bury you: older items start as read.
