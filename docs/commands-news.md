@@ -36,13 +36,14 @@ node bin/news.js poll --all --include-failing   # failing feeds too
 node bin/news.js prune --days 90       # delete items first seen >90 days ago, unless starred
 ```
 
-Or let the server do it. Put `NEWS_POLL_MINUTES=15` in `.env`: every 15 minutes
+Or let the server do it. Put `NEWS_POLL_MINUTES=180` in `.env`: every 3 hours
 it polls whatever is due and prunes once a day. The Feeds page also has
 **Poll due feeds now**, and each feed has **Poll now**.
 
 How polling behaves (`NEWS_CONFIG` in `config/preferences.js`):
 
-- **Frequency:** each feed at most once an hour.
+- **Frequency:** each feed at most once an hour, so `NEWS_POLL_MINUTES`
+  decides when it is longer than that.
 - **Conditional GET:** it sends `If-None-Match` / `If-Modified-Since`, so an
   unchanged feed costs one short 304.
 - **Politeness:** one request at a time per host with a 2 s pause, 4 hosts
@@ -55,9 +56,11 @@ How polling behaves (`NEWS_CONFIG` in `config/preferences.js`):
   **Manage feeds**. Trying it again (there, on its page, or `poll --feed`)
   brings it back if it works; **Return to reading** gives it a fresh start.
 - **Dates:** the river is newest first by each item's own date. Timezone
-  abbreviations (BST, CEST, AEST…) are understood; an item with no date sorts
-  by when it was first seen, and one dated more than a day ahead is treated as
-  undated. A later poll fills in a date that was missing.
+  abbreviations (BST, CEST, AEST…) are understood; one more than
+  a day ahead is ignored. When a feed dates itself but not its posts, those
+  there on the first read take the feed's date (`--refetch` does this for feeds
+  read earlier). Any other undated item sorts by when it was first seen, and
+  says "found". A later poll fills in a date that was missing.
 - **Caps:** at most 100 items per poll, newest first, and 5 MB per fetch.
 - **New subscriptions:** items older than 14 days start as read, so a new
   feed doesn't bury the river.
@@ -125,7 +128,7 @@ group: open it, **Select all**, **Dismiss ticked**.
 | `/news/item/<id>` | one item: full text, **Read the original**, **Save as bookmark**, **Make a task**, links |
 | `/news/admin` | **Manage feeds** (linked from the river): add a feed, import OPML or URLs, the inbox of feeds found on your bookmarks (subscribe / dismiss), and two lists — feeds being read, and failing ones set aside — with reread, set aside / return, and delete for whatever is ticked. `/news/feeds` redirects here |
 | `/news/feed/<slug>` | one feed: status, last error, next poll, settings (title, tags), its items, unsubscribe |
-| `/news/items.json?view=&feed=&tag=&before=&limit=` | the river as JSON |
+| `/news/items.json?view=&feed=&tag=&before=&limit=` | the river as JSON; `next` is the `before` of the following page |
 
 - **Read and star:** in place, without reloading (or as plain forms without
   JavaScript). Opening an item's link marks it read. **Mark these N read**

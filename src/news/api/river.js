@@ -1,8 +1,9 @@
 import { esc } from '../../common/http/respond.js'
 import { formFields } from '../../common/http/write.js'
 import { renderLinksPanel } from '../../common/ui/linksPanel.js'
-import { newsPage, itemRow, flagForms, when, itemPath, feedPath } from './common.js'
+import { newsPage, itemRow, flagForms, when, itemWhen, itemPath, feedPath } from './common.js'
 import { renderRelated } from '../../common/ui/relatedPanel.js'
+import { cursorOf } from '../itemViews.js'
 
 /** The river of items (with filters and paging) and one item's page. */
 
@@ -43,8 +44,7 @@ export function renderItemList ({ items, more, feeds, query, session, returnPath
   const markAll = session?.user && (query.view ?? 'unread') === 'unread'
     ? `<form class="mark-all" method="post" action="/news/items/flags">${formFields(session, returnPath)}<input type="hidden" name="ids" value="${esc(items.map(i => i.id).join(','))}"><input type="hidden" name="read" value="true"><button class="secondary">Mark these ${items.length} read</button></form>`
     : ''
-  const last = items.at(-1)
-  const older = more ? `<p><a class="button" href="${basePath}${riverQuery({ ...query, before: last.published ?? last.firstSeen })}">Older →</a></p>` : ''
+  const older = more ? `<p><a class="button" href="${basePath}${riverQuery({ ...query, before: cursorOf(items.at(-1)) })}">Older →</a></p>` : ''
   return `<ol class="river">${items.map(i => itemRow(i, { feeds, session, returnPath, bookmarked, counts })).join('\n')}</ol>
 ${markAll}
 ${older}`
@@ -87,7 +87,7 @@ export function renderItemPage ({ item, feed, text, links, related = null, bookm
   const linksHtml = renderLinksPanel(links, { subject: item.iri, session, returnPath: path })
   const body = `<nav class="crumbs" aria-label="Breadcrumbs"><a href="/news/">News</a>${feed ? ` <span aria-hidden="true">›</span> <a href="${feedPath(feed)}">${esc(feed.title)}</a>` : ''}</nav>
 <h1>${esc(item.title)}</h1>
-<p class="meta">${[when(item.published ?? item.firstSeen), item.author ? esc(item.author) : '', item.categories.length ? esc(item.categories.join(', ')) : ''].filter(Boolean).join(' · ')}</p>
+<p class="meta">${[itemWhen(item), item.author ? esc(item.author) : '', item.categories.length ? esc(item.categories.join(', ')) : ''].filter(Boolean).join(' · ')}</p>
 ${item.link ? `<p><a class="button" href="${esc(item.link)}" rel="noopener noreferrer" data-read-id="${esc(item.id)}">Read the original</a></p>` : ''}
 ${flagForms(item, { session, returnPath: path })}
 <div class="item-text">${paragraphs(text ?? item.snippet) || '<p class="muted">The feed gave no text for this item.</p>'}</div>
