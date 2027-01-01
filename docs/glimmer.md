@@ -20,6 +20,32 @@ curl -fsS http://127.0.0.1:8081/health
 With the service running, go straight to the API smoke test in step 4 or
 the client tests in step 6.
 
+### Start and stop the services
+
+Two user services are installed in `~/.config/systemd/user/` and start when you log in:
+
+| Service | What it does |
+|---|---|
+| `basalt-glimmer` | Serves Glimmer on `127.0.0.1:8081` |
+| `dim-basalt-bridge` | Lets DIM in Docker reach it, on `172.17.0.1:8081` |
+
+Both restart after a crash.
+
+```bash
+systemctl --user status basalt-glimmer dim-basalt-bridge
+systemctl --user start basalt-glimmer dim-basalt-bridge
+systemctl --user stop basalt-glimmer
+```
+
+The model takes a few seconds to load. It is ready when `curl -fsS http://127.0.0.1:8081/v1/models` lists `glimmer`.
+
+- **GPU memory.** Glimmer uses about 9 GB of the 12 GB. Stop it before loading another large model, such as one in llama.cpp.
+- **After logging out.** User services stop once you have fully logged out. To run them from boot, use `sudo loginctl enable-linger $USER`.
+- **After a Node upgrade.** `dim-basalt-bridge.service` names the full path of Node. If that version is removed, correct `ExecStart`, then run `systemctl --user daemon-reload` and start it again.
+- **After editing a service file.** Run `systemctl --user daemon-reload`, then `systemctl --user restart` with the service's name.
+
+If Peasant or the Ask tab gets no answer from Glimmer, check these services first. llama.cpp is a separate server on port 8080, though Peasant's provider for Glimmer is also named `llamacpp`.
+
 ## 1. Get the NVIDIA driver working
 
 These instructions target this Linux Mint 22.3 host, based on Ubuntu 24.04. The [saved GPU report](../nvidia-smi.md) shows the RTX 5070 at index 0 with driver 620.85.02 and CUDA UMD 13.5. A live query outside the sandbox confirmed the same driver and 11,408 MiB free out of 12,227 MiB. That leaves about 2.1 GiB beyond the 9.00 GiB text weights for the KV cache and runtime allocations at the time of the check. Basalt, DIM Ask, and Peasant passed a live inference smoke test. [NVIDIA GPU table](https://developer.nvidia.com/cuda/gpus) · [Basalt requirements](https://github.com/jesdga95/basalt#requirements)
